@@ -1,9 +1,70 @@
+# Zippto Night Owl — Warm Studio Editorial Theme
+# Primary surface: warm archival paper (#FBF9F4)
+# Muted secondary surface: warm stone (#F2EDE3)
+# High-contrast accent: deep burnt terracotta (#B9380E)
+
 [theme]
 base = "light"
-primaryColor = "#1D4ED8"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFC"
-textColor = "#0F172A"
+primaryColor = "#B9380E"
+backgroundColor = "#FBF9F4"
+secondaryBackgroundColor = "#F2EDE3"
+textColor = "#1C1917"
+linkColor = "#9A2D0B"
+borderColor = "#DFD6C7"
+codeBackgroundColor = "#EFE9DD"
+codeTextColor = "#3B352F"
+
+redColor = "#B91C1C"
+orangeColor = "#B9380E"
+yellowColor = "#A16207"
+greenColor = "#1E6B47"
+blueColor = "#2B5B84"
+violetColor = "#6D4C9A"
+grayColor = "#6B655E"
+
+font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap"
+headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["32px", "22px", "17px", "15px", "14px", "12px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 600
+linkUnderline = false
+
+baseRadius = "medium"
+buttonRadius = "small"
+showWidgetBorder = true
+showSidebarBorder = true
+paddingTop = "1rem"
+paddingBottom = "2.5rem"
+
+chartCategoricalColors = [
+    "#B9380E",
+    "#1E6B47",
+    "#6B655E",
+    "#2B5B84",
+    "#A16207",
+    "#6D4C9A",
+    "#1C1917",
+]
+dataframeBorderColor = "#DFD6C7"
+dataframeHeaderBackgroundColor = "#EFE9DD"
+dataframeHeaderTextColor = "#4A433B"
+
+[theme.sidebar]
+backgroundColor = "#F4EFE6"
+secondaryBackgroundColor = "#EAE2D4"
+codeBackgroundColor = "#EAE2D4"
+codeTextColor = "#3B352F"
+textColor = "#1C1917"
+borderColor = "#DDD3C2"
+primaryColor = "#B9380E"
+linkColor = "#9A2D0B"
+paddingTop = "0.75rem"
+paddingBottom = "1.5rem"
 
 [browser]
 gatherUsageStats = false

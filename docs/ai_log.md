@@ -257,3 +257,60 @@
 
 ### Errors Found
 - **`KeyError` JSON field-name mismatches in `app/streamlit_app.py` caught immediately by headless `AppTest` (`exit code 1`):** Tab 3 referenced `waterfall_night_vs_day`, `breakeven_delivery_fee_opt_a_assumption_ignores_lost_demand`, and `orders`/`aov` instead of `waterfall_night_day`, `assumption_breakeven_fee_opt_a_ignores_lost_demand`, and `night_orders`/`avg_gmv` in `outputs/unit_economics_summary.json`; Tab 5 referenced `cleaning_audit["processed_tables"]["orders_delivered"]["rows"]` instead of `ia["clean_status_counts"]["DELIVERED"]` in `outputs/cleaning_audit.json`. **Resolution:** Inspected both JSON schemas directly, fixed all 4 key references in `app/streamlit_app.py`, and re-ran the full `pytest` suite cleanly in both modes.
+
+
+## Phase 7: Final CFO 1-Page Memo, Technical Report, PDF Verification & Live Dashboard Links (2026-12-27)
+
+### What We Did
+- Extended `src/analyze_unit_economics.py` (and `outputs/unit_economics_summary.json`) with two code-backed diagnostics surfaced in Phase 7 review:
+  1. **`lt300_by_arm`:** Proved that the blended `<₹300` pre-store loss (`-₹2.60/order`) mixes both experiment arms — under the `₹25` fee (`control`, `2,930` orders), `<₹300` orders are **positive before store cost across all three refund options** (`+₹10.83/order` Opt A, `+₹3.74` Opt B, `+₹9.27` Opt C), whereas `free_delivery` (`₹0` fee, `3,371` orders) loses `-₹14.27/order` Opt A. Removed the `<₹300` basket-floor recommendation across docs.
+  2. **`post_fee_city_density_vs_breakeven`:** Compared each city's expected post-fee density against its own `control` break-even (`S7` 8-week average & Weeks 15–16 run-rate assumption), showing Bengaluru clears Option A & C (`42.64` vs. `37.20`/`39.10`, `+₹75,430` Opt A) while **Mumbai's expected 8-week post-fee density (`36.70`) falls just below its own Option A break-even (`37.14`, `-₹6,086` Opt A, `-₹30,530` Opt C, `-₹117,197` Opt B)**, edging above only under Weeks 15–16 run-rate assumptions (`38.44` vs. `36.91`, `+₹21,301` Opt A).
+- Built `src/render_final_docs.py` (strictly code-backed from `data/processed/cost_sheet.json`, `outputs/*.json`, `outputs/*.svg`, and `sql/questions/*.sql`; zero `data/raw/` dependency) rendering:
+  - `docs/cfo_memo.md` and `docs/cfo_memo.pdf` (**strictly 1 page**, verified both programmatically and visually via `read_file` page image).
+  - `docs/report.md` and `docs/report.pdf` (**12 pages**, verified page-by-page visually via `read_file` page images — zero cut-off tables, zero horizontally truncated SQL queries, crisp vector SVG charts).
+  - Rendered PDFs natively via Microsoft Edge headless (`msedge.exe --headless=new --print-to-pdf`, requiring zero new Python packages in `requirements.txt`).
+- Added the live Streamlit Community Cloud URL (`https://shubhmhatre940-zippto-appstreamlit-app-bcqnyu.streamlit.app/`) to `README.md`, `docs/cfo_memo.md`/`.pdf`, and `docs/report.md`/`.pdf`.
+- Wrote `tests/test_final_docs.py` (3 processed-only tests verifying PDF validity, strict 1-page `cfo_memo.pdf`, independent reconciliation of `<₹300` by arm and post-fee city density, required caveats, live dashboard links, embedded Q1–Q12 SQL, and accurate AI Judgment disclosures).
+
+### Assumptions & Key Framing Discipline
+- Explicitly stated that ending free delivery alone still loses money (`S7`: `-₹368,029` Opt A; `S7_w15_16` assumption about the future: `-₹320,560` Opt A).
+- Kept **`0%` demand recapture** and **`0%` daytime spillover** as **two separate untested assumptions** in `S3`/`S8`, and described `S8` as sensitive to assumptions, thin under Option C (`+₹16,110`), and negative under Option B (`-₹172,630`).
+- Described the proposed 4-week Hyderabad & Gurugram pause explicitly as a **non-randomised comparison against Bengaluru and Mumbai** (not a direct causal measure) and stated that the `3%` daytime-drop guardrail is an **operational judgment, not a statistical power calculation**.
+- Listed strictly checks genuinely performed in `AI Judgment` (separating the 5 independent checks run by the analyst — Q8 repeat rate, Q12 orders per user, margin per user by experiment group, weekly lift, and store-night cost total — from automated `pytest` / `AppTest` checks).
+
+### How to Verify
+1. Re-run Phase 7 final document & PDF generation:
+   ```powershell
+   .\.venv\Scripts\python.exe src/render_final_docs.py
+   ```
+2. Run the full test suite with `data/raw/` present (`44 passed`) and simulating absent `data/raw/` (`40 passed, 4 skipped`):
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+
+### Errors Found
+- **Premature `<₹300` basket-floor recommendation (AI analytical error caught by human review during Phase 7 planning):** Recommended a `<₹300` basket floor from the blended `-₹2.60/order` pre-store loss without splitting by experiment arm. Disaggregating by arm proved `<₹300` orders under the `₹25` fee (`control`) are positive before store cost (`+₹10.83` Opt A, `+₹3.74` Opt B, `+₹9.27` Opt C). **Resolution:** Removed the basket-floor recommendation, added `lt300_by_arm` to `src/analyze_unit_economics.py`, updated `docs/unit_economics.md`, `docs/cfo_memo.md`, and `docs/report.md`, and documented the catch honestly in Section 7 (`AI Judgment`).
+- **Unescaped pipe characters (`|`) splitting Markdown tables in first `docs/report.pdf` render (caught during visual page-by-page PDF inspection):** Literal `|` inside `answers_table.csv` cells (Q4, Q5, Q6, Q9, Q12), `95% CI (Diff \| % Lift)` header, and `|SMD| < 0.05` caused extra columns on Pages 4 and 12 of the initial 14-page PDF render. **Resolution:** Updated `src/render_final_docs.py` to escape cell pipes (`\|`), split both table headers and body rows with `re.split(r"(?<!\\)\|", ...)`, and allow `<pre>` SQL blocks to flow cleanly across pages; re-rendered to a clean **12-page `docs/report.pdf`** and re-verified every affected page visually (zero misaligned or cut-off tables/queries).
+
+
+## Phase 6 Frontend Polish: Studio Editorial Redesign (2026-12-27)
+
+### What We Did
+- Redesigned only the presentation layer (`.streamlit/config.toml` and `app/streamlit_app.py`) with **zero backend changes** (`app/data_loader.py`, `data/processed/`, `outputs/`, `sql/`, `src/`, `docs/cfo_memo.*`, and `docs/report.*` untouched) and **100% feature parity** across all 4 global filters, D9 Option A/B/C toggle, and all 5 tabs:
+  - **Studio palette & typography (`.streamlit/config.toml`):** Warm archival paper primary surface (`#FBF9F4`), muted warm stone secondary surface (`#F2EDE3` / sidebar `#F4EFE6`), single high-contrast burnt terracotta accent (`#B9380E`), `Fraunces` editorial serif headings, `Instrument Sans` body UI, `JetBrains Mono` numeric/SQL code, zero generic SaaS gradients, zero custom CSS overrides stripping focus rings.
+  - **Editorial masthead & bottom guide (`app/streamlit_app.py`):** Structured as a logical argument — who it's for (CFO, city ops, pricing), concrete code-backed problem statement (polished to remove double negatives and nested parentheses), proof badge strip (`316,981 delivered orders`, `42,000 RCT users`, `896 store-nights`, `12 SQL queries`, `Zero raw-data dependency`), and a single primary CTA (`Inspect Night Owl since launch (W9–16)` via safe `on_click` callback) + quiet reset. Moved the 3-card responsive visual walkthrough (`render_page_guide()`) to the bottom of the page below the 5 tabs so the KPIs and charts sit directly underneath the masthead.
+  - **Responsive layout & keyboard accessibility:** Upgraded KPI wall to responsive `st.grid(3, min_column_width=240)` equal-height bordered `st.metric(..., border=True, height="stretch")`, framed every chart/table section in native `st.card(...)` with transparent studio-palette Plotly styling, replaced horizontal radio on Tab 4 cannibalisation with native keyboard-accessible `st.segmented_control(..., required=True)`, replaced emoji icon with Material Symbols (`:material/...:`), added meaningful takeaway `alt=` attributes to all `10` Plotly charts and `13` dataframes, and ensured zero filler copy (`unlock`, `seamless`, `next-gen`).
+  - Also surfaced the newly code-backed `<₹300` by-arm and post-fee Mumbai density tables inside Tab 3's break-even expander (strictly reading existing `outputs/unit_economics_summary.json`).
+  - Added user-requested scoped `st.html` styles (`inject_studio_interaction_styles()` targeting `.st-key-main_nav_tabs` + standard ARIA `[role="tablist"]` / `[role="tab"]` and `button:hover`) giving the 5-tab bar a clearly visible warm-stone background (`#EAE1D2`) with `12px`/`10px` tab button spacing (`gap="medium"` on CTA/sidebar button groups), crisp inactive pills (`#FBF9F4`), high-contrast active terracotta pill (`#B9380E` with white text), and crisp hover borders on every interactive button without layout shift (preserving `:focus-visible` keyboard outlines).
+
+### How to Verify
+1. Full `pytest` suite (`44 passed` raw-present; `40 passed, 4 skipped` raw-absent):
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+2. Live Streamlit Agent API verification (`--server.enableAgentApi=true`): verified initial load (`316,981` orders), Primary CTA click (`29,343` orders / `-₹21.52` / `85.72%` repeat / `80.31%` on-time), `CUPED` segmented control toggle, Reset (`316,981` orders), zero exceptions, and `SERVER_WARNINGS: []`.
+
+### Errors Found
+- **Sandbox `PermissionError` on `$USERPROFILE\.streamlit\credentials.toml` during first live `streamlit run` check (`exit code 1`):** Streamlit attempted to read/write global `~/.streamlit/credentials.toml` outside the workspace sandbox. **Resolution:** Scoped `USERPROFILE`/`HOME` to a temporary directory for the sandboxed verification subprocess; server started cleanly with `HEALTH_READY: True` and zero warnings.
