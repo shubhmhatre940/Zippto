@@ -39,3 +39,43 @@
   2. `uv python install 3.11` — exited with code 1 (`failed to create directory 'C:\Users\SHUBH\AppData\Roaming\uv\python': Access is denied (os error 5)` in the sandbox). **Resolution:** Re-ran with write/network access enabled; downloaded and installed CPython `3.11.16`.
   3. `uv venv .venv --python 3.11 --seed` — exited with code 1 (`Failed to fetch: https://pypi.org/simple/pip/ ... No such host is known (os error 11001)` in the offline sandbox). **Resolution:** Re-ran `uv venv .venv --python 3.11 --seed --clear` with network access enabled; created `.venv` with seed packages (`pip`, `setuptools`, `wheel`, `packaging`).
   4. `uv pip install --python .venv\Scripts\python.exe duckdb pandas pyarrow numpy scipy statsmodels streamlit plotly pytest` — exited with code 1 (`Failed to fetch: https://pypi.org/simple/numpy/ ... No such host is known (os error 11001)` in the offline sandbox). **Resolution:** Re-ran with network access enabled; resolved and installed all 9 top-level packages (46 total) into `.venv`, then verified imports inside the sandbox.
+
+## Phase 1: Raw Data Profiling (2026-12-27)
+
+### What We Did
+- Wrote read-only profiling pipeline `src/profile_raw.py` (executed via `.venv\Scripts\python.exe`) to profile all 9 files in `data/raw/` (`orders.csv`, `customers.csv`, `stores.csv`, `riders.csv`, `experiment_assignment.csv`, `cost_rider_by_hour.csv`, `cost_sheet.json`, `README.md`, `questions.md`) without modifying `data/raw/` or writing any cleaned datasets.
+- Saved all code-backed counts, quantiles, cross-tabs, join checks, SHA-256 checksums, and raw examples to `outputs/data_profile_metrics.json`.
+- Wrote `src/render_data_profile.py` to generate `docs/data_profile.md` directly from `outputs/data_profile_metrics.json` (plus verbatim read-only excerpts of `cost_sheet.json`, `README.md`, and `questions.md`), ensuring every number is code-backed.
+- Completed all 6 anomaly hunts plus the 3 additional checks:
+  1. Recounted duplicates in memory after converting UTC timestamps to IST and normalizing city names: `1,133` raw exact full-row duplicates -> `2,155` after IST + city normalization (retaining `source_system`, `+1,022` from city variants) -> `3,702` when also ignoring `source_system` (`+1,547` cross-source `app`/`legacy_pos` pairs for the identical second in IST; 100% of all `3,702` duplicate `order_id` pairs).
+  2. Discovered 100% (`10,128` raw / `10,005` unique) of `REFUNDED` rows have a `-R` suffix on `order_id` (`O0306630-R`), link 1-to-1 to non-test `DELIVERED` orders when `-R` is stripped, are mostly partial (`99.34%`, `20%–100%` of GMV), and are stamped **exactly +6.0 hours** after the original order (causing 100% of night refunds to appear during day hours and `2,946` day refunds to appear during night hours, plus `36` lagged refund rows on `2026-11-23`).
+  3. Audited all 28 stores for night operations: 16 `night_enabled = True` stores operate from `2026-09-28` through `2026-11-22` (`56` nights, `896` enabled store-nights, **`0` zero-order store-nights**, minimum `10` delivered night orders per store-night); 12 `night_enabled = False` stores have `0` delivered/cancelled night orders.
+  4. Documented all revenue and cost definitions from `README.md`, `cost_sheet.json`, `cost_rider_by_hour.csv`, and `questions.md`, flagged ambiguities (especially refund treatment in Q6/Q7 contribution margin), and compiled Decisions `D1–D11` with exact code-backed row-count impacts.
+
+### Assumptions
+- All timestamp conversions, city normalizations, and duplicate counts in Phase 1 were performed strictly **in memory** for diagnostic comparison; no cleaned files were written to `data/processed/`.
+- Operating calendar since launch was evaluated over `2026-09-28` through `2026-11-22` (`56` calendar nights matching the 16-week order window starting `2026-08-03`), flagging the `36` lagged `+6h` refund rows on `2026-11-23` as a calendar-end decision (`D10`).
+- Business definitions that are silent or ambiguous in the source docs (refunds in Q6/Q7 CM, discount funding formula, on-time `<=` vs `<`, Q10/Q12 denominators) were explicitly flagged for user confirmation rather than assumed.
+
+### How to Verify
+1. Re-run profiling and report rendering with `.venv` Python:
+   ```powershell
+   .\.venv\Scripts\python.exe src/profile_raw.py
+   .\.venv\Scripts\python.exe src/render_data_profile.py
+   ```
+2. Verify `data/raw/` is untouched (check SHA-256 hashes in `outputs/data_profile_metrics.json` and confirm `git status` shows zero tracked/staged files in `data/raw/` and zero files in `data/processed/`):
+   ```powershell
+   git status -uall
+   Get-ChildItem data\processed -Force
+   ```
+
+### Errors Found
+- **Date-column heuristic matched `status` (`src/profile_raw.py`, first run cancelled):** Checking `"at" in col.lower()` matched `status`, triggering slow `dateutil` fallback parsing and a `UserWarning`. **Resolution:** Narrowed date-column matching to `col.lower().endswith(("_at", "_date", "_time")) or col.lower() in {"date", "timestamp"}`.
+- **Empty exact-`order_id` refund join (`src/profile_raw.py`, exited with code 1):** Joining `REFUNDED` rows on raw `order_id` returned 0 matches (`KeyError: "['gmv_ratio', 'lag_hours'] not in index"`), revealing that every refund `order_id` carries a `-R` suffix (`O0306630-R`). Also saw a `Pandas4Warning` on `DataFrame.join(..., rsuffix=...)` and a regex capture-group `UserWarning` on `str.contains`. **Resolution:** Guarded empty-match paths, switched to `suffixes=("", "_orig")`, used a non-capturing regex `(?:...)`, and linked refunds via `base_order_id = order_id.str.removesuffix("-R")` (achieving 100.00% 1-to-1 match on all `10,005` unique refunds).
+- **JSON string key lookup (`src/render_data_profile.py`, exited with code 1):** Indexing `hourly_by_source_raw_unconverted['legacy_pos'][4]` failed with `KeyError: 4` because JSON keys load as strings. **Resolution:** Changed keys to `'4'` and `'5'` and re-ran cleanly (exit code 0).
+
+### Approved Phase 1 Decisions (`D1–D11`) & Conflict Check
+- Verified `data/raw/questions.md`, `data/raw/README.md`, `data/raw/cost_sheet.json`, and `data/raw/cost_rider_by_hour.csv` against approved decisions `D1–D11`: **zero conflicts** found.
+- Recorded all approved decisions and rationales in `docs/decisions.md`:
+  - **D1–D8, D10, D11:** Accepted all Phase 1 recommendations (`3,702` dedup on `order_id` ignoring `source_system`, drop `900` unique `is_test = True` orders, normalize 13 city strings to 4 canonical names, convert `102,224` UTC rows to IST, strip `-R` and attribute all `10,005` refunds to original order `created_at_ist`, `orders_delivered.parquet` = `316,981` delivered orders + audit table, no outlier trimming, inclusive on-time `<=`, literal `cost_sheet.json` mechanics & `16 × 56 = 896` store-night calendar spine excluding `2026-11-23`, gross GMV AOV, ITT denominator `42,000` assigned users for Q12).
+  - **D9 (Refunds in Contribution Margin):** Approved **Option A** (literal `cost_sheet.json`, excluding refunds from CM) as the headline metric for Q6/Q7/unit economics, with **Option B** (subtract 100% `refund_gmv`) and **Option C** (`0.22 * (GMV - refund_gmv - discount)`) reported as explicit sensitivities, stating whether the overall profitability conclusion or worst city changes.
