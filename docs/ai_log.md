@@ -79,3 +79,34 @@
 - Recorded all approved decisions and rationales in `docs/decisions.md`:
   - **D1–D8, D10, D11:** Accepted all Phase 1 recommendations (`3,702` dedup on `order_id` ignoring `source_system`, drop `900` unique `is_test = True` orders, normalize 13 city strings to 4 canonical names, convert `102,224` UTC rows to IST, strip `-R` and attribute all `10,005` refunds to original order `created_at_ist`, `orders_delivered.parquet` = `316,981` delivered orders + audit table, no outlier trimming, inclusive on-time `<=`, literal `cost_sheet.json` mechanics & `16 × 56 = 896` store-night calendar spine excluding `2026-11-23`, gross GMV AOV, ITT denominator `42,000` assigned users for Q12).
   - **D9 (Refunds in Contribution Margin):** Approved **Option A** (literal `cost_sheet.json`, excluding refunds from CM) as the headline metric for Q6/Q7/unit economics, with **Option B** (subtract 100% `refund_gmv`) and **Option C** (`0.22 * (GMV - refund_gmv - discount)`) reported as explicit sensitivities, stating whether the overall profitability conclusion or worst city changes.
+
+## Phase 2: Data Cleaning, Parquet Marts & Verification Suite (2026-12-27)
+
+### What We Did
+- Implemented the SQL-first DuckDB cleaning and mart-building pipeline (`sql/01_clean_orders.sql` and `sql/02_build_marts.sql`), strictly following approved decisions `D1–D11` in `docs/decisions.md` and reading all cost parameters dynamically from `data/processed/cost_sheet.json` (zero hardcoded cost constants).
+- Wrote `src/clean_data.py` to copy `data/raw/cost_sheet.json` -> `data/processed/cost_sheet.json` (read-only on `data/raw/`), execute both SQL scripts in an in-memory DuckDB connection (`:memory:`, leaving zero `*.duckdb` files), export 8 ZSTD-compressed Parquet tables to `data/processed/` (`orders_delivered.parquet`, `orders_all_cleaned.parquet`, `store_nights.parquet`, `customers.parquet`, `stores.parquet`, `riders.parquet`, `experiment_assignment.parquet`, `cost_rider_by_hour.parquet`), and write `outputs/cleaning_audit.json`.
+- Wrote `src/render_data_quality.py` to generate `docs/data_quality.md` directly from `outputs/cleaning_audit.json`, documenting every data-quality issue, rows affected, fix applied, step-by-step before/after counts, delivered join row preservation, and `₹0.01`-tolerance money conservation checks.
+- Wrote `tests/test_cleaning.py` (10 `pytest` tests): 8 processed-only tests that run exclusively from `data/processed/` (including explicit verification that no join adds or drops delivered rows and all money checks pass within `₹0.01`), plus 2 raw-dependent tests (SHA-256 immutability and raw-to-processed reconciliation) decorated with `@requires_raw` so they skip cleanly with a clear message when `data/raw/` is absent.
+
+### Assumptions
+- All Parquet tables are exported with ZSTD compression to keep tracked files compact in Git (`19.36 MB` total across all 9 files in `data/processed/`).
+- `tests/test_cleaning.py` supports an optional `ZIPPTO_RAW_DIR` environment variable (defaulting to `data/raw/`) so absent-raw skip behavior can be verified without modifying or moving `data/raw/`.
+- Deterministic deduplication (`D1`) prefers `source_system = 'app'` over `'legacy_pos'` and canonical raw city spellings over variants so results are order-independent.
+
+### How to Verify
+1. Re-run the full cleaning pipeline and data-quality report renderer:
+   ```powershell
+   .\.venv\Scripts\python.exe src/clean_data.py
+   .\.venv\Scripts\python.exe src/render_data_quality.py
+   ```
+2. Run tests with `data/raw/` present (`10 passed`):
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   ```
+3. Run tests simulating absent `data/raw/` (`8 passed, 2 skipped` with clear skip reason):
+   ```powershell
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+
+### Errors Found
+- **DuckDB `read_csv` `nullstr = []` BinderException (`src/clean_data.py` first run, exited with code 1):** DuckDB 2.0.1 raised `Binder Error: CSV Reader function option "nullstr" requires a non-empty list of possible null strings (varchar) as input` on line 22 of `sql/01_clean_orders.sql`. **Resolution:** Removed `nullstr = []` from `read_csv(..., header = true, all_varchar = true)` and wrapped nullable columns with `NULLIF(TRIM(COALESCE(..., '')), '')`, then re-ran cleanly (exit code 0).

@@ -1,0 +1,255 @@
+{
+  "cost_sheet": {
+    "gross_margin_on_goods": 0.22,
+    "packaging_cost_per_order": 7.0,
+    "night_store_cost_per_store_per_night_inr": 2300.0,
+    "notes": "Net revenue = 22% of (GMV - discount) + delivery fee. Night store cost applies to night-enabled stores for every night (00:00-04:00 IST) since launch, spread over that store-night's orders."
+  },
+  "issues_audit": {
+    "raw_total_rows": 340249,
+    "raw_utc_rows": 102224,
+    "raw_ist_rows": 238025,
+    "raw_utc_legacy_pos_mismatches": 0,
+    "raw_non_canonical_city_rows": 102359,
+    "raw_city_edge_whitespace_rows": 20665,
+    "raw_distinct_city_strings": 13,
+    "clean_distinct_city_strings": 4,
+    "clean_city_vs_store_mismatches": 0,
+    "raw_exact_full_row_duplicates": 1133,
+    "ist_and_city_norm_duplicates_with_source": 2155,
+    "duplicates_removed_total": 3702,
+    "duplicates_removed_breakdown": [
+      {
+        "is_test": false,
+        "status": "CANCELLED",
+        "removed_rows": 101
+      },
+      {
+        "is_test": false,
+        "status": "DELIVERED",
+        "removed_rows": 3461
+      },
+      {
+        "is_test": false,
+        "status": "REFUNDED",
+        "removed_rows": 123
+      },
+      {
+        "is_test": true,
+        "status": "CANCELLED",
+        "removed_rows": 1
+      },
+      {
+        "is_test": true,
+        "status": "DELIVERED",
+        "removed_rows": 16
+      }
+    ],
+    "dedup_total_rows": 336547,
+    "raw_test_rows": 917,
+    "unique_test_orders_removed": 900,
+    "unique_test_removed_breakdown": [
+      {
+        "status": "CANCELLED",
+        "removed_rows": 30
+      },
+      {
+        "status": "DELIVERED",
+        "removed_rows": 870
+      }
+    ],
+    "raw_discount_gt_gmv_rows": 171,
+    "clean_discount_gt_gmv_rows": 0,
+    "raw_orphan_customer_rows": 917,
+    "clean_orphan_customer_rows": 0,
+    "orders_all_cleaned_total_rows": 335647,
+    "raw_status_counts": {
+      "CANCELLED": 8793,
+      "DELIVERED": 321328,
+      "REFUNDED": 10128
+    },
+    "dedup_status_counts": {
+      "CANCELLED": 8691,
+      "DELIVERED": 317851,
+      "REFUNDED": 10005
+    },
+    "clean_status_counts": {
+      "CANCELLED": 8661,
+      "DELIVERED": 316981,
+      "REFUNDED": 10005
+    },
+    "refund_unique_rows": 10005,
+    "refund_matched_to_delivered": 10005,
+    "refund_orphan_count": 0,
+    "refund_since_launch_day": 4320,
+    "refund_since_launch_night": 1357,
+    "refund_pre_launch": 4328,
+    "raw_nov23_lagged_refund_rows": 36,
+    "delivered_nov23_rows": 0,
+    "delivered_total_rows": 316981,
+    "delivered_pre_launch_rows": 143255,
+    "delivered_since_launch_rows": 173726,
+    "delivered_since_launch_day_rows": 144383,
+    "delivered_since_launch_night_rows": 29343,
+    "delivered_hours_4_5_rows": 0,
+    "delivered_missing_delivered_minutes": 0,
+    "store_nights_total_rows": 896,
+    "store_nights_zero_order_rows": 0,
+    "store_nights_min_date": "2026-09-28",
+    "store_nights_max_date": "2026-11-22"
+  },
+  "join_preservation": {
+    "base_delivered_in_orders_all_cleaned": 316981,
+    "after_left_join_refunds_linked": 316981,
+    "after_left_join_dim_stores": 316981,
+    "after_left_join_dim_customers": 316981,
+    "after_left_join_dim_riders": 316981,
+    "after_left_join_dim_experiment": 316981,
+    "after_left_join_dim_cost_rider_by_hour": 316981,
+    "after_left_join_store_nights": 316981,
+    "final_orders_delivered": 316981
+  },
+  "money_conservation": {
+    "delivered_gmv_pre_join": 179631206.200001,
+    "delivered_gmv_post_join": 179631206.20000044,
+    "delivered_discount_pre_join": 3707360.8100000005,
+    "delivered_discount_post_join": 3707360.8100000042,
+    "delivered_fee_pre_join": 4654295.0,
+    "delivered_fee_post_join": 4654295.0,
+    "refund_gmv_all_cleaned_abs": 3374553.4499999983,
+    "refund_gmv_orders_delivered_abs": 3374553.450000003,
+    "net_gmv_orders_delivered": 176256652.75000018,
+    "night_store_cost_spine_total": 2060800.0,
+    "night_store_cost_allocated_delivered": 2060799.9999999988,
+    "net_revenue_delivered_all_16w": 43357540.98580013,
+    "rider_cost_delivered_all_16w": 11714970.0,
+    "packaging_cost_delivered_all_16w": 2218867.0,
+    "cm_headline_delivered_all_16w": 27362903.985799924,
+    "cm_sens_b_delivered_all_16w": 23988350.535799816,
+    "cm_sens_c_delivered_all_16w": 26620502.226799957,
+    "since_launch_day_money": {
+      "orders": 144383,
+      "gross_gmv": 83063651.18000029,
+      "refund_gmv": 1503782.7499999972,
+      "net_gmv": 81559868.43,
+      "discount": 1693106.8199999966,
+      "delivery_fee": 2165745.0,
+      "net_revenue": 20067264.7591999,
+      "rider_cost": 5026270.0,
+      "packaging_cost": 1010681.0,
+      "night_store_cost": 0.0,
+      "cm_headline": 14030313.759199835,
+      "cm_sens_b": 12526531.00919994,
+      "cm_sens_c": 13699481.554199826
+    },
+    "since_launch_night_money": {
+      "orders": 29343,
+      "gross_gmv": 13940154.260000013,
+      "refund_gmv": 378998.2800000001,
+      "net_gmv": 13561155.98000002,
+      "discount": 318078.9399999999,
+      "delivery_fee": 339725.0,
+      "net_revenue": 3336581.570400006,
+      "rider_cost": 1701894.0,
+      "packaging_cost": 205401.0,
+      "night_store_cost": 2060799.9999999988,
+      "cm_headline": -631513.4295999991,
+      "cm_sens_b": -1010511.7096000013,
+      "cm_sens_c": -714893.0511999989
+    }
+  },
+  "processed_files": [
+    {
+      "file": "cost_rider_by_hour.parquet",
+      "size_bytes": 529,
+      "size_mb": 0.0005,
+      "sha256": "52a60097c9303c99102831aeec6b7ede8ec666786114e9956dee635219af4a1f"
+    },
+    {
+      "file": "cost_sheet.json",
+      "size_bytes": 324,
+      "size_mb": 0.0003,
+      "sha256": "fc6edd8559a59e517c8d1db386a632f9e3e6b2519b9c3c671a541ebe90a920e7"
+    },
+    {
+      "file": "customers.parquet",
+      "size_bytes": 76038,
+      "size_mb": 0.0725,
+      "sha256": "d8d1b40aff81c50307361ae4abc83f14750b5cd16254ac7009a1c403432bf3a3"
+    },
+    {
+      "file": "experiment_assignment.parquet",
+      "size_bytes": 21958,
+      "size_mb": 0.0209,
+      "sha256": "e989fd6cc15bd27d56289d92e1143c97f251a30043ddef95c914cff755bb091d"
+    },
+    {
+      "file": "orders_all_cleaned.parquet",
+      "size_bytes": 7589873,
+      "size_mb": 7.2383,
+      "sha256": "7738c8143ef6657524e5b67d6aaa9728915d874bf0950cddfc9573c20550501a"
+    },
+    {
+      "file": "orders_delivered.parquet",
+      "size_bytes": 12601918,
+      "size_mb": 12.0181,
+      "sha256": "b714dddc1b00234a7c52a9acafbd225a18358ca16178dac458fab8f37ac52b9f"
+    },
+    {
+      "file": "riders.parquet",
+      "size_bytes": 737,
+      "size_mb": 0.0007,
+      "sha256": "4528e6a8e6e57a65f18f80f59c062419f6980f2c8409b0ef7a504b46826bdea0"
+    },
+    {
+      "file": "store_nights.parquet",
+      "size_bytes": 11754,
+      "size_mb": 0.0112,
+      "sha256": "a8a0fe9c3eef8d1bc63877767db73e39984fad9771ef94bcbde8b6df18a3a0e9"
+    },
+    {
+      "file": "stores.parquet",
+      "size_bytes": 700,
+      "size_mb": 0.0007,
+      "sha256": "feefa8908c656144d7de98e13c3e07b51026456d1374afea7e212a4674781d54"
+    }
+  ],
+  "raw_files_sha256": {
+    "cost_rider_by_hour.csv": {
+      "size_bytes": 208,
+      "sha256": "4f8ba6517b8b0ee5b9c973fd2251528237cc6de68f49ccd79a35f2b010ec9340"
+    },
+    "cost_sheet.json": {
+      "size_bytes": 324,
+      "sha256": "fc6edd8559a59e517c8d1db386a632f9e3e6b2519b9c3c671a541ebe90a920e7"
+    },
+    "customers.csv": {
+      "size_bytes": 1172579,
+      "sha256": "27f8a912c85715843d158ba13d9fd1bff4f69c5de262e88b216a5da3da02323a"
+    },
+    "experiment_assignment.csv": {
+      "size_bytes": 1260629,
+      "sha256": "93f293de82d980d78f0d2a9793a25604db3c3939819ba5575467c3433e50a721"
+    },
+    "orders.csv": {
+      "size_bytes": 36922116,
+      "sha256": "edc4f4fe34450a0651fdc2e34a60a2aca5d440c7de36e5461391f58b191b643a"
+    },
+    "questions.md": {
+      "size_bytes": 1811,
+      "sha256": "182127572eda790da460d73f006decd3d777f2bfa7633bf92853fa56c13bb916"
+    },
+    "README.md": {
+      "size_bytes": 810,
+      "sha256": "a26302af0458a483b89f3dcfd8d970adb097de0d5f43f3168236ec2bae2c2107"
+    },
+    "riders.csv": {
+      "size_bytes": 4094,
+      "sha256": "08f1467ad0ae74ebe0b993a83b5646badde1343a4dbf73bbf1af531f36f2bfa9"
+    },
+    "stores.csv": {
+      "size_bytes": 628,
+      "sha256": "1cb786716e2d85a68eefa7f1b2af90df827f821b33f6dbe6423703759534adfc"
+    }
+  }
+}
