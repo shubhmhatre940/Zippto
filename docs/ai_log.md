@@ -110,3 +110,37 @@
 
 ### Errors Found
 - **DuckDB `read_csv` `nullstr = []` BinderException (`src/clean_data.py` first run, exited with code 1):** DuckDB 2.0.1 raised `Binder Error: CSV Reader function option "nullstr" requires a non-empty list of possible null strings (varchar) as input` on line 22 of `sql/01_clean_orders.sql`. **Resolution:** Removed `nullstr = []` from `read_csv(..., header = true, all_varchar = true)` and wrapped nullable columns with `NULLIF(TRIM(COALESCE(..., '')), '')`, then re-ran cleanly (exit code 0).
+
+## Phase 3: Answering the 12 Business Questions (2026-12-27)
+
+### What We Did
+- Verified verbatim wording of all 12 questions against `data/raw/questions.md` (enforced programmatically in `tests/test_questions.py`) and quoted every question verbatim in the answer tables.
+- Wrote 14 standalone DuckDB SQL files in `sql/questions/`:
+  - `q01_delivered_orders.sql` through `q09_refund_rate.sql` and `q12_experiment_lift.sql`: run strictly from `data/processed/` (`*.parquet` and `cost_sheet.json`), working with zero dependency on `data/raw/`.
+  - `q10_duplicates_raw.sql` and `q11_utc_rows_raw.sql`: main raw-data SQL queries running directly on `data/raw/orders.csv` when present.
+  - `q10_duplicates_audit.sql` and `q11_utc_rows_audit.sql`: fallback queries reading `outputs/cleaning_audit.json` only when `data/raw/` is absent.
+- Wrote `src/answer_questions.py` to execute all 12 queries, compute Q12 statistical significance (Welch's t-test, delta-method 95% CI, Mann-Whitney U, and conversion vs frequency decomposition) across **all 42,000 assigned users including all 33,032 zero-night-order users**, evaluate the D9 sensitivity verdict (Options A, B, and C), and save `outputs/answers_12_questions.json`.
+- Wrote `src/render_answers.py` to generate `outputs/answers_table.csv` and `docs/answers_12_questions.md` (complete Answer Table with verbatim questions, exact SQL queries, D9 A/B/C sensitivity tables, Q10 alternative definitions `3,685` and `3,461`, and transparent flags for every surprising finding or dual reading).
+- Wrote `tests/conftest.py` and `tests/test_questions.py` independently recomputing Q1–Q9 and Q12 in pandas/Python from `data/processed/`, testing Q10/Q11 audit arithmetic invariants when `data/raw/` is absent, and testing verbatim `questions.md` wording + raw Q10/Q11 SQL vs pandas recount when `data/raw/` is present.
+
+### Assumptions & Key Analytical Flags
+- **D9 Sensitivity Stability:** Neither the overall Night Owl profitability conclusion (losing money under A `-₹21.52`, B `-₹34.44`, and C `-₹24.36`/order) nor the worst city (**Hyderabad** under A `-₹52.14`, B `-₹63.64`, and C `-₹54.67`/order; all 4 cities negative) changes across A, B, or C. Flagged that under Option B Hyderabad and Gurugram (`-₹63.53`) narrow to `₹0.11/order`, and by total rupee loss rather than per-order CM, Gurugram (`-₹265,379.95` Opt A) is slightly worse than Hyderabad (`-₹263,896.17` Opt A).
+- **Flagged surprises & dual readings:** Q5 Night on-time % (`80.31%`) beats Day (`66.58%`) only because Night SLA is 15 min vs Day 10 min (Night is 3.39 min slower on average; strict `<` gives `71.66%` vs `55.62%`); Q8 night repeat rate is remarkably high (`85.72%`, even `83.26%` in paid control); Q9 Night refund rate (`2.72%`) is `1.50x` Day (`1.81%`, order incidence `4.62%` vs `2.99%`); Q10 headline is `3,702` (all raw duplicates on `order_id` before removing test orders) with alternatives `3,685` and `3,461` explicitly noted; Q12 `+14.85%` lift (`p = 1.66e-10`) is frequency-driven among existing night buyers (`+12.97%`, `p = 2.17e-29`) rather than new-buyer conversion (`+0.35 pp`, `p = 0.377`), and reduces night margin per assigned user by `-₹19.17/user` (`95% CI: [-₹20.50, -₹17.84]`, `p = 4.88e-174`) after store cost and `-₹12.48/user` (`95% CI: [-₹14.16, -₹10.80]`, `p = 5.50e-48`) before fixed store cost.
+
+### How to Verify
+1. Re-run Phase 3 execution and report rendering:
+   ```powershell
+   .\.venv\Scripts\python.exe src/answer_questions.py
+   .\.venv\Scripts\python.exe src/render_answers.py
+   ```
+2. Run the full test suite with `data/raw/` present (`18 passed`):
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   ```
+3. Run the full test suite simulating absent `data/raw/` (`14 passed, 4 skipped`):
+   ```powershell
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+
+### Errors Found
+- **`ModuleNotFoundError: No module named 'src'` during bare `.\.venv\Scripts\pytest.exe` collection (exited with collection error):** Bare `pytest.exe` does not insert the repository root onto `sys.path` (unlike `python -m pytest`). **Resolution:** Added `tests/conftest.py` inserting `REPO_ROOT` onto `sys.path`; re-ran both raw-present (`18 passed`) and raw-absent (`14 passed, 4 skipped`) suites cleanly (exit code 0).
