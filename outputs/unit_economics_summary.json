@@ -1718,6 +1718,100 @@
       "breakeven_orders_opt_b": "16.63"
     }
   ],
+  "lt300_by_arm": [
+    {
+      "experiment_group": "control",
+      "night_orders": 2930,
+      "avg_gmv": 237.61,
+      "avg_delivery_fee": 25.0,
+      "cm_before_store_a": 10.83,
+      "cm_before_store_b": 3.74,
+      "cm_before_store_c": 9.27,
+      "cm_after_store_a": -59.16,
+      "total_cm_before_store_a": 31734.86,
+      "total_cm_before_store_b": 10950.14,
+      "total_cm_before_store_c": 27162.22,
+      "breakeven_orders_opt_a": "212.37",
+      "breakeven_orders_opt_b": "614.97"
+    },
+    {
+      "experiment_group": "free_delivery",
+      "night_orders": 3371,
+      "avg_gmv": 237.38,
+      "avg_delivery_fee": 0.0,
+      "cm_before_store_a": -14.27,
+      "cm_before_store_b": -20.64,
+      "cm_before_store_c": -15.68,
+      "cm_after_store_a": -85.18,
+      "total_cm_before_store_a": -48117.5,
+      "total_cm_before_store_b": -69593.93,
+      "total_cm_before_store_c": -52842.31,
+      "breakeven_orders_opt_a": "not achievable",
+      "breakeven_orders_opt_b": "not achievable"
+    }
+  ],
+  "post_fee_city_density_vs_breakeven": [
+    {
+      "city": "Bengaluru",
+      "store_nights": 224,
+      "expected_density_s7_8w": 42.64,
+      "breakeven_ctrl_opt_a": 37.2,
+      "breakeven_ctrl_opt_b": 47.79,
+      "breakeven_ctrl_opt_c": 39.1,
+      "density_vs_be_opt_a": 5.45,
+      "s7_city_cm_opt_a": 75430.2,
+      "s7_city_cm_opt_b": -55432.54,
+      "s7_city_cm_opt_c": 46640.4,
+      "expected_density_w15_16": 43.34,
+      "breakeven_ctrl_w15_16_opt_a": 37.64,
+      "w15_16_city_cm_opt_a": 77957.56
+    },
+    {
+      "city": "Mumbai",
+      "store_nights": 224,
+      "expected_density_s7_8w": 36.7,
+      "breakeven_ctrl_opt_a": 37.14,
+      "breakeven_ctrl_opt_b": 47.51,
+      "breakeven_ctrl_opt_c": 39.01,
+      "density_vs_be_opt_a": -0.44,
+      "s7_city_cm_opt_a": -6085.75,
+      "s7_city_cm_opt_b": -117197.14,
+      "s7_city_cm_opt_c": -30530.25,
+      "expected_density_w15_16": 38.44,
+      "breakeven_ctrl_w15_16_opt_a": 36.91,
+      "w15_16_city_cm_opt_a": 21300.69
+    },
+    {
+      "city": "Hyderabad",
+      "store_nights": 224,
+      "expected_density_s7_8w": 21.47,
+      "breakeven_ctrl_opt_a": 36.35,
+      "breakeven_ctrl_opt_b": 43.09,
+      "breakeven_ctrl_opt_c": 37.64,
+      "density_vs_be_opt_a": -14.88,
+      "s7_city_cm_opt_a": -210871.1,
+      "s7_city_cm_opt_b": -258489.78,
+      "s7_city_cm_opt_c": -221347.21,
+      "expected_density_w15_16": 21.35,
+      "breakeven_ctrl_w15_16_opt_a": 36.11,
+      "w15_16_city_cm_opt_a": -210653.73
+    },
+    {
+      "city": "Gurugram",
+      "store_nights": 224,
+      "expected_density_s7_8w": 21.1,
+      "breakeven_ctrl_opt_a": 37.66,
+      "breakeven_ctrl_opt_b": 48.58,
+      "breakeven_ctrl_opt_c": 39.62,
+      "density_vs_be_opt_a": -16.56,
+      "s7_city_cm_opt_a": -226502.28,
+      "s7_city_cm_opt_b": -291420.55,
+      "s7_city_cm_opt_c": -240784.3,
+      "expected_density_w15_16": 21.48,
+      "breakeven_ctrl_w15_16_opt_a": 36.16,
+      "w15_16_city_cm_opt_a": -209164.2
+    }
+  ],
   "by_promo_night": [
     {
       "promo_code": "NONE",

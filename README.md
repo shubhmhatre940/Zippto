@@ -3,6 +3,8 @@
 ## Project Goal
 Determine whether Zippto's late-night orders (**Night:** `00:00:00` to `03:59:59` IST; **Since launch:** `>= 2026-09-28 00:00:00` IST) are making or losing money, using reproducible SQL/Python pipelines and an interactive dashboard.
 
+**Live Streamlit Dashboard:** https://shubhmhatre940-zippto-appstreamlit-app-bcqnyu.streamlit.app/
+
 ## Repository Layout
 - `data/raw/` — Read-only raw source data (gitignored; never edited).
 - `data/processed/` — Cleaned datasets (Parquet files tracked in Git).
@@ -32,6 +34,8 @@ Determine whether Zippto's late-night orders (**Night:** `00:00:00` to `03:59:59
    ```
 
 ## Running the Interactive Dashboard
+**Live App:** https://shubhmhatre940-zippto-appstreamlit-app-bcqnyu.streamlit.app/
+
 The Streamlit dashboard runs exclusively from `data/processed/` and `outputs/` (**zero `data/raw/` dependency**).
 
 ### Local Launch

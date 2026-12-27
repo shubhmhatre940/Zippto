@@ -793,6 +793,88 @@ def run_unit_economics() -> dict[str, Any]:
         by_city_exp = q_rows(con, "SELECT * FROM ue_by_city_experiment")
         by_gmv_bucket = q_rows(con, "SELECT * FROM ue_by_gmv_bucket_night")
         by_promo = q_rows(con, "SELECT * FROM ue_by_promo_night")
+        lt300_by_arm = q_rows(
+            con,
+            """
+            SELECT
+                experiment_group,
+                COUNT(*)::BIGINT AS night_orders,
+                ROUND(AVG(gmv), 2) AS avg_gmv,
+                ROUND(AVG(delivery_fee), 2) AS avg_delivery_fee,
+                ROUND(AVG(cm_before_store_a), 2) AS cm_before_store_a,
+                ROUND(AVG(cm_before_store_b), 2) AS cm_before_store_b,
+                ROUND(AVG(cm_before_store_c), 2) AS cm_before_store_c,
+                ROUND(AVG(cm_headline), 2) AS cm_after_store_a,
+                ROUND(SUM(cm_before_store_a), 2) AS total_cm_before_store_a,
+                ROUND(SUM(cm_before_store_b), 2) AS total_cm_before_store_b,
+                ROUND(SUM(cm_before_store_c), 2) AS total_cm_before_store_c
+            FROM ue_base
+            WHERE is_night AND gmv < 300.0
+            GROUP BY experiment_group
+            ORDER BY experiment_group
+            """,
+        )
+        sn_rate = float(cost_sheet["night_store_cost_per_store_per_night_inr"])
+        post_fee_city_density = q_rows(
+            con,
+            f"""
+            WITH assigned AS (
+                SELECT c.city, e.experiment_group, COUNT(*) AS users
+                FROM read_parquet('data/processed/experiment_assignment.parquet') e
+                JOIN read_parquet('data/processed/customers.parquet') c ON e.customer_id = c.customer_id
+                GROUP BY 1, 2
+            ),
+            sn AS (
+                SELECT city, COUNT(*) AS store_nights
+                FROM read_parquet('data/processed/store_nights.parquet')
+                GROUP BY city
+            ),
+            ctrl_8w AS (
+                SELECT city,
+                       COUNT(*) AS ct_ord,
+                       AVG(cm_before_store_a) AS ct_pre_a,
+                       AVG(cm_before_store_b) AS ct_pre_b,
+                       AVG(cm_before_store_c) AS ct_pre_c,
+                       SUM(cm_before_store_a) AS ct_sum_a,
+                       SUM(cm_before_store_b) AS ct_sum_b,
+                       SUM(cm_before_store_c) AS ct_sum_c
+                FROM ue_base WHERE is_night AND experiment_group = 'control'
+                GROUP BY city
+            ),
+            ctrl_w1516 AS (
+                SELECT city,
+                       COUNT(*) AS ct_ord_2w,
+                       AVG(cm_before_store_a) AS ct_pre_a_2w,
+                       SUM(cm_before_store_a) AS ct_sum_a_2w
+                FROM ue_base WHERE is_night AND experiment_group = 'control' AND week_num IN (15, 16)
+                GROUP BY city
+            ),
+            tot_u AS (
+                SELECT city, SUM(users) AS total_users,
+                       SUM(users) FILTER (WHERE experiment_group='control') AS ctrl_users
+                FROM assigned GROUP BY city
+            )
+            SELECT
+                t.city,
+                sn.store_nights,
+                ROUND(c8.ct_ord * (t.total_users * 1.0 / t.ctrl_users) / sn.store_nights, 2) AS expected_density_s7_8w,
+                ROUND({sn_rate} / c8.ct_pre_a, 2) AS breakeven_ctrl_opt_a,
+                ROUND({sn_rate} / c8.ct_pre_b, 2) AS breakeven_ctrl_opt_b,
+                ROUND({sn_rate} / c8.ct_pre_c, 2) AS breakeven_ctrl_opt_c,
+                ROUND(c8.ct_ord * (t.total_users * 1.0 / t.ctrl_users) / sn.store_nights - ({sn_rate} / c8.ct_pre_a), 2) AS density_vs_be_opt_a,
+                ROUND(c8.ct_sum_a * (t.total_users * 1.0 / t.ctrl_users) - sn.store_nights * {sn_rate}, 2) AS s7_city_cm_opt_a,
+                ROUND(c8.ct_sum_b * (t.total_users * 1.0 / t.ctrl_users) - sn.store_nights * {sn_rate}, 2) AS s7_city_cm_opt_b,
+                ROUND(c8.ct_sum_c * (t.total_users * 1.0 / t.ctrl_users) - sn.store_nights * {sn_rate}, 2) AS s7_city_cm_opt_c,
+                ROUND((c2.ct_ord_2w * 4.0) * (t.total_users * 1.0 / t.ctrl_users) / sn.store_nights, 2) AS expected_density_w15_16,
+                ROUND({sn_rate} / c2.ct_pre_a_2w, 2) AS breakeven_ctrl_w15_16_opt_a,
+                ROUND((c2.ct_sum_a_2w * 4.0) * (t.total_users * 1.0 / t.ctrl_users) - sn.store_nights * {sn_rate}, 2) AS w15_16_city_cm_opt_a
+            FROM tot_u t
+            JOIN sn USING (city)
+            JOIN ctrl_8w c8 USING (city)
+            JOIN ctrl_w1516 c2 USING (city)
+            ORDER BY expected_density_s7_8w DESC
+            """,
+        )
         breakeven = compute_breakeven_table(con, cost_sheet)
         scenarios = compute_scenarios(con, cost_sheet)
 
@@ -800,9 +882,12 @@ def run_unit_economics() -> dict[str, Any]:
     finally:
         os.chdir(prev_cwd)
 
-    # Add break-even orders/store-night to GMV buckets (naturally surfaces "not achievable" on <₹300!)
+    # Add break-even orders/store-night to GMV buckets (naturally surfaces "not achievable" on blended <₹300)
     fixed_sn_cost = float(cost_sheet["night_store_cost_per_store_per_night_inr"])
     for b in by_gmv_bucket:
+        b["breakeven_orders_opt_a"] = compute_breakeven_orders(fixed_sn_cost, float(b["cm_before_store_a"]))["display"]
+        b["breakeven_orders_opt_b"] = compute_breakeven_orders(fixed_sn_cost, float(b["cm_before_store_b"]))["display"]
+    for b in lt300_by_arm:
         b["breakeven_orders_opt_a"] = compute_breakeven_orders(fixed_sn_cost, float(b["cm_before_store_a"]))["display"]
         b["breakeven_orders_opt_b"] = compute_breakeven_orders(fixed_sn_cost, float(b["cm_before_store_b"]))["display"]
 
@@ -831,6 +916,8 @@ def run_unit_economics() -> dict[str, Any]:
         "by_dow_night": by_dow,
         "by_city_experiment": by_city_exp,
         "by_gmv_bucket_night": by_gmv_bucket,
+        "lt300_by_arm": lt300_by_arm,
+        "post_fee_city_density_vs_breakeven": post_fee_city_density,
         "by_promo_night": by_promo,
         "breakeven_by_city": breakeven,
         "scenarios": scenarios,
