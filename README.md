@@ -26,9 +26,23 @@ Determine whether Zippto's late-night orders (**Night:** `00:00:00` to `03:59:59
    pip install -r requirements.txt
    ```
    *(Or with `uv`: `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`)*
-4. Run verification tests (once added):
+4. Run the full verification test suite:
    ```powershell
-   .\.venv\Scripts\pytest.exe
+   .\.venv\Scripts\pytest.exe -v
    ```
+
+## Running the Interactive Dashboard
+The Streamlit dashboard runs exclusively from `data/processed/` and `outputs/` (**zero `data/raw/` dependency**).
+
+### Local Launch
+```powershell
+.\.venv\Scripts\streamlit.exe run app/streamlit_app.py
+```
+Then open `http://localhost:8501` in your browser.
+
+### Streamlit Community Cloud Deployment
+1. Go to [share.streamlit.io](https://share.streamlit.io) and connect repository `shubhmhatre940/Zippto`.
+2. Set **Branch** to `main`, **Main file path** to `app/streamlit_app.py`, and **Python version** (Advanced settings) to `3.11`.
+3. Deploy — no secrets and no `data/raw/` files are required (`requirements.txt`, `.streamlit/config.toml`, `data/processed/`, `outputs/`, and `sql/` are all tracked in Git).
 
 See `AGENTS.md` for project rules and `docs/ai_log.md` for the phase-by-phase engineering log.

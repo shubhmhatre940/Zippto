@@ -216,3 +216,44 @@
 - **`csv.DictWriter` `ValueError` on heterogeneous core-table keys (`src/analyze_experiment.py` first run, `exit code 1`):** ITT rows contained `n_t`/`n_c`/`df` while conditional order-level rows contained `n_orders_t`/`n_orders_c`/`n_clusters`, causing `DictWriter(fieldnames=list(rows[0].keys()))` to fail. **Resolution:** Updated `write_csv` to use the ordered union of keys across all rows (`list(dict.fromkeys(k for r in rows for k in r.keys()))`) and factorized `customer_id` cluster codes; re-ran cleanly in 13s (exit code 0).
 - **`KeyError: 'q12_stats'` in `tests/test_experiment.py` first run (`exit code 1`):** Referenced `q12_stats` instead of the actual Phase 3 JSON key `q12_significance`. **Resolution:** Updated `tests/test_experiment.py` to read `q12_significance["pct_lift"]` and `q12_significance["experiment_economics_headline_opt_a"]["incremental_cm_per_assigned_user_before_store"]["diff"]`, then re-ran the full test suite cleanly in both modes.
 - **Pre-commit wording precision review (caught in review):** Tightened statistical phrasing so Week 16 lift is stated as **not distinguishable from zero** (not "is zero"), conversion is stated as **no conversion effect was detected** (not "failed to convert" / "did not bring in new customers"), the `> 9.5%` cannibalisation exclusion bound is explicitly qualified as **applying to the CUPED estimate only** (vs `> 26.9%` unadjusted), and added explicit `S7_w15_16` sensitivity (`[ASSUMPTION ABOUT THE FUTURE]`) across both Phase 4 and Phase 5 outputs to contrast with `S7`'s 8-week average drop. Locked in with automated assertions in `tests/test_experiment.py`.
+
+
+## Phase 6: Interactive Streamlit Dashboard (`app/`) & Cloud Deployment Readiness (2026-12-27)
+
+### What We Did
+- Built a modular, Streamlit-Community-Cloud-ready dashboard running strictly from `data/processed/`, `outputs/`, and `sql/questions/` (**zero `data/raw/` dependency**):
+  - `app/data_loader.py` — Pure-Python + parameterized DuckDB query layer powering dynamic Overview KPIs, Weekly Trends, and 4-level cascading Drill-Down (`City > Store > Hour > Capped Order List`, capped at `<= 500` rows, default `250`), plus safe empty-selection and 0-row-intersection guards.
+  - `app/streamlit_app.py` — 5-tab executive dashboard:
+    1. **Overview:** 6 responsive KPI cards (`Orders`, `GMV`, `AOV`, `Margin / Order`, `Repeat Rate`, `On-Time %`), weekly volume/GMV, margin, and SLA trends across all 16 weeks (with Night Owl launch marker at Week 9), and explicit on-screen metric behavior definitions under filters.
+    2. **Drill-Down (`City > Store > Hour > Order List`):** Cascading summary tables, Plotly charts, and a capped order-level table (`100 / 250 / 500` rows, default `250`) with CSV download.
+    3. **Unit Economics & Precomputed Scenarios:** Full since-launch waterfall (D9 Options A/B/C), Hour Band × City heatmap, break-even chart & table (`"not achievable"` on `<₹300` baskets), and the **precomputed scenarios table only (`S0`–`S8` + `S7_w15_16`)** (no interactive simulator), badged as unaffected by sidebar filters.
+    4. **Free-Delivery Experiment & Novelty:** Full `42,000`-user core 5-row night table (`[Conditional on ordering]` on AOV & margin/order), weekly novelty decay charts & clustered `treatment × week` interaction metrics, 24-hour cannibalisation forest plots (Unadjusted vs CUPED toggle; `> 9.5%` bound qualified as CUPED-only), as-found SMD balance plot (`pre_active`, `tenure`, omnibus `p = 0.0013`), `EXPLORATORY` subgroups expander, and Plain-English Verdict + 7 limitations — explicitly badged as **unaffected by sidebar filters**.
+    5. **12 Business Questions & Data Quality:** Verbatim Q1–Q12 answers, interactive SQL query viewer, and Phase 2 cleaning audit funnel — badged as unaffected by sidebar filters.
+  - Global sidebar filters defaulting to **All Data**: City (`4`), Hour Band (`all 6 bands`), Week (`all 16`), Experiment Group (`both`), plus D9 Refund-in-Margin Rule (`Option A / B / C`) and quick presets (`All Data`, `Night W9–16`).
+  - `.streamlit/config.toml` — Clean light theme and `gatherUsageStats = false` (`.streamlit/secrets.toml` remains gitignored).
+  - Updated `README.md` with local run command and Streamlit Community Cloud deployment steps (`app/streamlit_app.py`, Python `3.11`).
+- Wrote `tests/test_dashboard.py` (11 test cases, strictly processed-only):
+  - 8 parametrized filter combinations verifying all 6 Overview KPIs + store cost match completely independent DuckDB SQL within `₹0.01` / `1e-4`.
+  - Empty filter selections (`[]`) AND 0-row filter intersections (`Weeks 1–8` + `00-04`) verified to return clean messages with zero errors.
+  - Weekly conservation, cascading `City > Store > Hour > Orders` conservation, and `<= 500` row-cap clamping verified.
+  - Headless `streamlit.testing.v1.AppTest` smoke test verifying default render, D9 option switch, filtering, empty selection warning, and required on-screen notices with zero exceptions.
+
+### Assumptions & On-Screen Metric Rules
+- **Repeat rate under filters:** Computed strictly within the filtered delivered orders (`unique customers with >=2 filtered orders / unique customers in slice`; equals `Q8 = 85.72%` under Night + Weeks 9–16 + All Cities + Both Groups).
+- **Night store cost under filters:** Sums Phase 2 `night_store_cost_allocated` (`₹2,300/store-night` spread across each enabled store-night's delivered night orders since launch; `₹0` for pre-launch and daytime bands). Equals exact `₹2,300 × store-nights` across any City × Week selection (0 zero-order store-nights), and shows an explicit single-arm allocation caution banner whenever filtered to one experiment arm with night orders included.
+- **Statistical integrity:** Unit Economics benchmarks, Experiment/Novelty/Cannibalisation/SMD statistics, and Q1–Q12 answers stay on the full sample and are visibly badged as unaffected by sidebar filters.
+- **No interactive simulator:** Per Phase 6 scope, only the precomputed scenarios table (`S0`–`S8` + `S7_w15_16`) is displayed.
+
+### How to Verify
+1. Run the full test suite with `data/raw/` present (`41 passed`) and simulating absent `data/raw/` (`37 passed, 4 skipped`):
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+2. Launch locally:
+   ```powershell
+   .\.venv\Scripts\streamlit.exe run app/streamlit_app.py
+   ```
+
+### Errors Found
+- **`KeyError` JSON field-name mismatches in `app/streamlit_app.py` caught immediately by headless `AppTest` (`exit code 1`):** Tab 3 referenced `waterfall_night_vs_day`, `breakeven_delivery_fee_opt_a_assumption_ignores_lost_demand`, and `orders`/`aov` instead of `waterfall_night_day`, `assumption_breakeven_fee_opt_a_ignores_lost_demand`, and `night_orders`/`avg_gmv` in `outputs/unit_economics_summary.json`; Tab 5 referenced `cleaning_audit["processed_tables"]["orders_delivered"]["rows"]` instead of `ia["clean_status_counts"]["DELIVERED"]` in `outputs/cleaning_audit.json`. **Resolution:** Inspected both JSON schemas directly, fixed all 4 key references in `app/streamlit_app.py`, and re-ran the full `pytest` suite cleanly in both modes.
