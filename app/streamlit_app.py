@@ -389,7 +389,7 @@ def render_page_guide() -> None:
     """Bottom-of-page 3-card walkthrough summarizing how the 5 dashboard tabs fit together."""
     st.space("medium")
     st.divider()
-    st.caption("DASHBOARD GUIDE  ·  HOW THE 5 TABS FIT TOGETHER")
+    st.caption("DASHBOARD GUIDE  ·  HOW THE 6 TABS FIT TOGETHER")
     with st.grid(3, min_column_width=240, gap="small"):
         with st.card(
             "1. Slice operations & orders",
@@ -412,11 +412,11 @@ def render_page_guide() -> None:
         with st.card(
             "3. Verify causality & SQL",
             icon=":material/fact_check:",
-            caption="Tabs 4–5 · Full 42,000-user RCT + audit",
+            caption="Tabs 4–6 · Full 42,000-user RCT + audit + bonus",
         ):
             st.markdown(
                 "Review the 5-row RCT table, Week 9→16 novelty decay, 24-hour cannibalisation, as-found "
-                "SMDs, and all 12 verbatim DuckDB queries."
+                "SMDs, all 12 verbatim DuckDB queries, and the Bonus tab (night users' day orders and a 4-week forecast)."
             )
 
 
@@ -1785,6 +1785,247 @@ def render_tab_questions(
 
 
 # ---------------------------------------------------------------------------
+# Tab 6: Bonus — Day orders of night users & 4-week night demand forecast
+# ---------------------------------------------------------------------------
+BONUS_LABEL_TEXT = {"below": "Below", "above": "Above", "straddles": "Straddles", "not achievable": "Not achievable"}
+
+
+def render_tab_bonus(bonus: dict[str, Any], daily: pd.DataFrame) -> None:
+    st.subheader("Bonus: do night users order more in the day? · 4-week night demand forecast", icon=":material/insights:")
+    st.info(
+        "Everything in this tab is precomputed by `src/analyze_bonus.py` from `data/processed/` on the full sample "
+        "and is **unaffected by sidebar filters**.",
+        title="Full sample — unaffected by sidebar filters",
+        icon=":material/lock:",
+    )
+
+    obs = bonus["day_orders"]["observational"]
+    cau = bonus["day_orders"]["causal"]
+    fc = bonus["forecast"]
+    ho = fc["holdout"]
+    chosen = ho["chosen_model"]
+    g_night, g_non = obs["groups"][0], obs["groups"][1]
+
+    # ---- 1A Observational ----
+    with st.card(
+        "1A. Night users vs. other users: day orders before and after launch",
+        icon=":material/compare_arrows:",
+        caption="OBSERVATIONAL: night users chose themselves, so this is not a causal estimate.",
+    ):
+        st.warning(
+            obs["label"] + ". " + " ".join(obs["caveats"]),
+            title="Observational, not causal",
+            icon=":material/visibility:",
+        )
+        rows = []
+        for g, name in ((g_night, "Night users (≥1 night order since launch)"), (g_non, "Non-night users")):
+            rows.append(
+                {
+                    "Group": name,
+                    "Users": f"{g['n_users']:,}",
+                    "Day orders / user / week, W1–8": f"{g['day_orders_pre_per_week']:.4f}",
+                    "Day orders / user / week, W9–16": f"{g['day_orders_post_per_week']:.4f}",
+                    "Change": f"{g['day_change_per_week']:+.4f}",
+                    "% change": f"{g['pct_change']:+.2f}%",
+                }
+            )
+        st.dataframe(
+            pd.DataFrame(rows),
+            width="stretch",
+            hide_index=True,
+            alt="Day orders per user per week before and after launch for night users and non-night users",
+        )
+        c1, c2, c3 = st.columns(3)
+        c1.metric(
+            "Difference-in-differences",
+            f"{obs['did_diff_per_week']:+.4f}",
+            f"95% CI [{obs['did_ci_low']:+.4f}, {obs['did_ci_high']:+.4f}]",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+            help="Day orders per user per week: night users' change minus non-night users' change.",
+        )
+        c2.metric("p-value (Welch)", fmt_p(obs["did_p_value"]), "Observational", delta_color="off", delta_arrow="off", border=True)
+        c3.metric(
+            "Pre-launch level gap",
+            f"{obs['pre_launch_level_gap_per_week']:+.4f}",
+            f"p = {fmt_p(obs['pre_launch_level_gap_p_value'])}",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+            help="Night users' pre-launch day orders per week minus non-night users'.",
+        )
+        sens = obs["signup_sensitivity"]
+        st.caption(
+            f"Signup check ({sens['rule']}): {sens['n_users']:,} of {sens['n_users_all']:,} customers qualify, "
+            + ("so the check is identical to the main result." if sens["identical_to_main"] else
+               f"DiD {sens['did_diff_per_week']:+.4f} [{sens['did_ci_low']:+.4f}, {sens['did_ci_high']:+.4f}].")
+        )
+        with st.expander("By city (EXPLORATORY)", icon=":material/location_city:"):
+            dc = pd.DataFrame(bonus["day_orders"]["by_city"])
+            show = pd.DataFrame(
+                {
+                    "City": dc["city"],
+                    "Night users": dc["n_night_users"],
+                    "DiD / user / week": dc["did_diff_per_week"].round(4),
+                    "95% CI low": dc["did_ci_low"].round(4),
+                    "95% CI high": dc["did_ci_high"].round(4),
+                    "p-value": dc["did_p_value"].map(fmt_p),
+                    "Label": dc["label"],
+                }
+            )
+            st.dataframe(show, width="stretch", hide_index=True, alt="Exploratory difference-in-differences by city")
+
+    # ---- 1B Causal ----
+    with st.card(
+        "1B. Causal (experiment only): day orders per assigned user, free_delivery vs. control",
+        icon=":material/science:",
+        caption="Measures the ₹0 vs ₹25 night fee offer, not the effect of launching night delivery.",
+    ):
+        tbl = pd.DataFrame(
+            [
+                {
+                    "Metric": "Day orders / assigned user (W9–16)",
+                    "free_delivery (₹0)": f"{cau['mean_free_delivery']:.4f}",
+                    "control (₹25)": f"{cau['mean_control']:.4f}",
+                    "Difference": f"{cau['diff']:+.4f}",
+                    "% Lift": f"{cau['pct_lift']:+.2f}%",
+                    "95% CI": f"[{cau['ci_low']:+.4f}, {cau['ci_high']:+.4f}]",
+                    "p-value": fmt_p(cau["p_value"]),
+                },
+                {
+                    "Metric": "CUPED (pre-launch day orders)",
+                    "free_delivery (₹0)": "—",
+                    "control (₹25)": "—",
+                    "Difference": f"{cau['cuped']['diff']:+.4f}",
+                    "% Lift": "—",
+                    "95% CI": f"[{cau['cuped']['ci_low']:+.4f}, {cau['cuped']['ci_high']:+.4f}]",
+                    "p-value": fmt_p(cau["cuped"]["p_value"]),
+                },
+            ]
+        )
+        st.dataframe(tbl, width="stretch", hide_index=True, alt="Experiment day orders per assigned user with CUPED secondary estimate")
+        st.caption(
+            f"n = {cau['n_free_delivery']:,} free_delivery + {cau['n_control']:,} control (zero-order users included). "
+            f"Matches the Phase 5 day-orders estimate: {'yes' if cau['phase5_crosscheck_matches'] else 'NO'}."
+        )
+
+    # ---- 2 Forecast ----
+    with st.card(
+        "2. Night demand forecast: next 4 weeks by city",
+        icon=":material/query_stats:",
+        caption=f"Chosen model: {ho['chosen_model_label']} ({ho['selection_rule']}).",
+    ):
+        st.warning(
+            fc["horizon"]["note"] + " " + " ".join(fc["caveats"][:3]),
+            title="Short history: read with care",
+            icon=":material/history:",
+        )
+        city_sel = st.segmented_control(
+            "City",
+            options=[r["city"] for r in fc["city_forecast"]],
+            default=fc["city_forecast"][0]["city"],
+            required=True,
+            key="bonus_city",
+        )
+        d = daily[daily["city"] == city_sel]
+        act = d[d["kind"] == "actual"]
+        fcd = d[(d["kind"] == "forecast") & (d["model"] == chosen)]
+        crow = next(r for r in fc["city_forecast"] if r["city"] == city_sel)
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=fcd["date"], y=fcd["p90"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
+        fig.add_trace(
+            go.Scatter(
+                x=fcd["date"], y=fcd["p10"], fill="tonexty", fillcolor="rgba(185,56,14,0.18)",
+                line=dict(width=0), name="80% daily interval",
+            )
+        )
+        fig.add_trace(go.Scatter(x=act["date"], y=act["night_orders"], name="Actual", line=dict(color=COL_INK, width=1.8)))
+        fig.add_trace(go.Scatter(x=fcd["date"], y=fcd["point"], name="Forecast", line=dict(color=COL_ACCENT, width=2.2)))
+        be_day = crow["be_blended_opt_a"] * crow["night_stores"]
+        fig.add_hline(
+            y=be_day, line_dash="dash", line_color=COL_PINE,
+            annotation_text=f"Opt A blended break-even ({be_day:.0f}/day)", annotation_position="top left",
+        )
+        style_studio_fig(fig, height=330, yaxis_title="Night orders / day", legend=dict(orientation="h", y=-0.2, x=0))
+        st.plotly_chart(
+            fig, width="stretch",
+            alt=f"Daily night orders for {city_sel}: 56 days actual and 28-day forecast with 80% interval and break-even line",
+        )
+
+        st.markdown("**Holdout test (last 14 days, models fit on the first 42 days only)**")
+        hm = pd.DataFrame(ho["metrics"])
+        pooled = ho["pooled"]
+        hm_show = pd.DataFrame(
+            {
+                "Model": hm["model"].map(lambda m: m + (" (chosen)" if m == chosen else "")),
+                "City": hm["city"],
+                "MAE": hm["mae"].round(2),
+                "RMSE": hm["rmse"].round(2),
+                "MAPE %": hm["mape_pct"].round(2),
+                "80% coverage %": hm["coverage_80_pct"].round(1),
+                "95% coverage %": hm["coverage_95_pct"].round(1),
+            }
+        )
+        st.dataframe(hm_show, width="stretch", hide_index=True, alt="Holdout error metrics and interval coverage by model and city")
+        st.caption(
+            " · ".join(
+                f"{m}: pooled MAE {v['pooled_mae']:.2f}, RMSE {v['pooled_rmse']:.2f}, mean 80% coverage {v['mean_coverage_80_pct']:.1f}%"
+                for m, v in pooled.items()
+            )
+        )
+
+        st.markdown("**28-day average forecast per store-night vs. break-even (80% interval of the 28-day average)**")
+        st.caption(fc["interval_method_28d_average"] + " " + fc["breakeven_comparison"]["labels"] + ".")
+        be_rows = []
+        for r in fc["city_forecast"]:
+            be_rows.append(
+                {
+                    "City": r["city"],
+                    "Scenario": "Current fee mix (forecast)",
+                    "Orders / store-night": f"{r['fc_per_sn']:.2f} [{r['fc_per_sn_p10']:.2f}, {r['fc_per_sn_p90']:.2f}]",
+                    "Break-even A / B / C": f"{r['be_blended_opt_a']:.2f} / {r['be_blended_opt_b']:.2f} / {r['be_blended_opt_c']:.2f} (blended)",
+                    "vs. A": BONUS_LABEL_TEXT[r["label_baseline_opt_a"]],
+                    "vs. B": BONUS_LABEL_TEXT[r["label_baseline_opt_b"]],
+                    "vs. C": BONUS_LABEL_TEXT[r["label_baseline_opt_c"]],
+                }
+            )
+            be_rows.append(
+                {
+                    "City": r["city"],
+                    "Scenario": "₹25 fee restored — W15–16 basis (MAIN, ASSUMPTION)",
+                    "Orders / store-night": f"{r['fee_main_w15_16_per_sn']:.2f} [{r['fee_main_w15_16_per_sn_p10']:.2f}, {r['fee_main_w15_16_per_sn_p90']:.2f}]",
+                    "Break-even A / B / C": f"{r['be_control_opt_a']:.2f} / {r['be_control_opt_b']:.2f} / {r['be_control_opt_c']:.2f} (₹25 fee)",
+                    "vs. A": BONUS_LABEL_TEXT[r["label_fee_main_opt_a"]],
+                    "vs. B": BONUS_LABEL_TEXT[r["label_fee_main_opt_b"]],
+                    "vs. C": BONUS_LABEL_TEXT[r["label_fee_main_opt_c"]],
+                }
+            )
+            be_rows.append(
+                {
+                    "City": r["city"],
+                    "Scenario": "₹25 fee restored — 8-week basis (sensitivity, ASSUMPTION)",
+                    "Orders / store-night": f"{r['fee_sens_8w_per_sn']:.2f} [{r['fee_sens_8w_per_sn_p10']:.2f}, {r['fee_sens_8w_per_sn_p90']:.2f}]",
+                    "Break-even A / B / C": f"{r['be_control_opt_a']:.2f} / {r['be_control_opt_b']:.2f} / {r['be_control_opt_c']:.2f} (₹25 fee)",
+                    "vs. A": BONUS_LABEL_TEXT[r["label_fee_sens_opt_a"]],
+                    "vs. B": BONUS_LABEL_TEXT[r["label_fee_sens_opt_b"]],
+                    "vs. C": BONUS_LABEL_TEXT[r["label_fee_sens_opt_c"]],
+                }
+            )
+        st.dataframe(
+            pd.DataFrame(be_rows), width="stretch", hide_index=True,
+            alt="Forecast 28-day average night orders per store-night with 80 percent interval versus each city's break-even under options A, B and C",
+        )
+        fee = fc["fee_restored_scenario"]
+        st.warning(
+            f"**{fee['label']}.** {fee['method']} Main basis: {fee['main']['basis']}; sensitivity: {fee['sensitivity']['basis']}. "
+            + " ".join(fee["caveats"]),
+            title="Fee-restored scenario is an assumption",
+            icon=":material/rule:",
+        )
+
+
+# ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
 def inject_studio_interaction_styles() -> None:
@@ -1792,7 +2033,7 @@ def inject_studio_interaction_styles() -> None:
     st.html(
         """
         <style>
-        /* Directly visible 5-tab navigation bar with generous button spacing */
+        /* Directly visible 6-tab navigation bar with generous button spacing */
         .st-key-main_nav_tabs [role="tablist"] {
             background-color: #EAE1D2;
             border: 1px solid #D5C8B5;
@@ -1869,6 +2110,7 @@ def main() -> None:
                 ":material/account_balance: 3. Unit Economics & Scenarios",
                 ":material/science: 4. Experiment & Novelty",
                 ":material/fact_check: 5. 12 Questions & Data Quality",
+                ":material/insights: 6. Bonus: Day Orders & Forecast",
             ]
         )
 
@@ -1882,6 +2124,8 @@ def main() -> None:
             render_tab_experiment(artifacts["experiment_deep_dive"])
         with tabs[4]:
             render_tab_questions(artifacts["answers_table"], artifacts["cleaning_audit"], artifacts["sql_texts"])
+        with tabs[5]:
+            render_tab_bonus(artifacts["bonus_summary"], artifacts["bonus_daily"])
 
     render_page_guide()
 

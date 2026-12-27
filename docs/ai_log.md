@@ -314,3 +314,33 @@
 
 ### Errors Found
 - **Sandbox `PermissionError` on `$USERPROFILE\.streamlit\credentials.toml` during first live `streamlit run` check (`exit code 1`):** Streamlit attempted to read/write global `~/.streamlit/credentials.toml` outside the workspace sandbox. **Resolution:** Scoped `USERPROFILE`/`HOME` to a temporary directory for the sandboxed verification subprocess; server started cleanly with `HEALTH_READY: True` and zero warnings.
+
+
+## Phase 8 (Bonus): Night Users' Day Orders & 4-Week Night Demand Forecast (2026-12-27)
+
+### What We Did
+- Added two processed-only SQL view definitions: `sql/08_bonus_day_orders.sql` (42,000-user panel comparing pre-launch W1–8 vs. post-launch W9–16 day orders) and `sql/09_bonus_night_daily.sql` (56-day × 4-city daily delivered night orders joined to `store_nights.parquet`).
+- Built `src/analyze_bonus.py` (strictly `data/processed/` + Phase 4/5 `outputs/*.json`, zero `data/raw/` dependency, zero AI chat/API) generating `outputs/bonus_summary.json`, `outputs/bonus_daily_forecast.csv`, `outputs/bonus_holdout_metrics.csv`, `outputs/bonus_city_forecast_vs_breakeven.csv`, `outputs/bonus_did_by_city.csv`, and `outputs/bonus_night_forecast.svg`:
+  - **Analysis 1A (OBSERVATIONAL):** Night users (`8,968`, ≥1 delivered night order since launch) vs. non-night users (`33,032`) before-to-after day orders/user/week DiD = **`-0.0066/user/week`** (`95% CI [-0.0143, +0.0010]`, `p = 0.0889`); signup-date sensitivity (`<= 2026-08-03`) includes all `42,000` users and is identical.
+  - **Analysis 1B (CAUSAL, RCT only):** Day orders per assigned user since launch (`n = 42,000`, zero-order users included), `free_delivery` vs. `control` = **`+0.0326`** (`+0.95%`, `95% CI [-0.0260, +0.0912]`, `p = 0.2752`; CUPED `+0.0368`, `p = 0.1119`), matching Phase 5 exactly. Explicitly framed as measuring the ₹0 vs. ₹25 fee offer, not launching night delivery.
+  - **Analysis 2 (4-Week Night Demand Forecast):** Tested seasonal naive vs. damped-trend weekly ETS (`statsmodels.tsa.exponential_smoothing.ets.ETSModel`) on a 14-day holdout (`2026-11-09` to `2026-11-22`). Seasonal naive won on pooled MAE (`9.66` vs. `9.83`; RMSE `13.44` vs. `12.85`; mean 80% coverage `91.1%` vs. `75.0%`). Refit on all 56 days to forecast 28 days (`2026-11-23` to `2026-12-20`; explicitly noted as already past and not checked against actuals, with 8 weeks highlighted as short history).
+  - **28-day average break-even comparison & fee-restored assumption:** Computed 80% intervals of the 28-day average directly from `5,000` simulated paths (never averaging daily bounds). Made the Weeks 15–16 fee-restored scenario the main assumption (with 8-week average as sensitivity). Under the main fee-restored assumption (Option A ₹25-fee break-even): Bengaluru is `above` (`44.22 [40.55, 47.97]` vs. `37.20`), Mumbai `straddles` (`38.49 [35.67, 41.37]` vs. `37.14`), and Hyderabad (`20.67 [18.33, 23.00]` vs. `36.35`) & Gurugram (`20.76 [19.26, 22.29]` vs. `37.66`) are `below`.
+- Added Tab 6 (`6. Bonus: Day Orders & Forecast`, labelled unaffected by sidebar filters) to `app/streamlit_app.py` (loading precomputed outputs via `app/data_loader.py`) and Section 8 (`Bonus`) to `docs/report.md` & `docs/report.pdf` via `src/render_final_docs.py --report-only` without touching `docs/cfo_memo.*`, `docs/my_memo.md`, `docs/my_ai_judgment.md`, or Section 7 (`AI Judgment`).
+- Added `tests/test_bonus.py` (4 processed-only tests).
+
+### How to Verify
+1. Re-run bonus analysis and report-only PDF render:
+   ```powershell
+   .\.venv\Scripts\python.exe src\analyze_bonus.py
+   .\.venv\Scripts\python.exe src\render_final_docs.py --report-only
+   ```
+2. Run the full test suite with `data/raw/` present and simulating absent `data/raw/`:
+   ```powershell
+   .\.venv\Scripts\pytest.exe -v
+   $env:ZIPPTO_RAW_DIR = "C:\__nonexistent_raw_dir__"; .\.venv\Scripts\pytest.exe -v -rs; Remove-Item Env:ZIPPTO_RAW_DIR
+   ```
+
+### Errors Found
+- **Python 3.11 f-string nested-quote `SyntaxError` in `build_forecast_svg()` (`exit code 1`):** Double quotes inside a double-quoted f-string expression in `src/analyze_bonus.py`. **Resolution:** Extracted polyline/polygon point strings into local variables before formatting.
+- **`ETSResults.simulate()` keyword argument `TypeError` (`exit code 1`):** `statsmodels 0.15.0` expects `rng=...` rather than `random_state=...`. **Resolution:** Inspected signature and passed `rng=np.random.default_rng(seed)`.
+- **SVG footer legend overlapping bottom x-axis dates & 4-line trailing page in first `docs/report.pdf` render (caught via visual `read_file` PDF inspection):** Bottom date labels (`y = 508`) collided with the SVG legend (`y = 512`), and Hyderabad/Gurugram titles touched the break-even line. **Resolution:** Moved city titles above each panel box, increased vertical separation above the legend, and tightened panel height (`ph = 140`) so Section 8 fits cleanly with zero overlap.

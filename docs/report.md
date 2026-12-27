@@ -684,3 +684,34 @@ Weekly night order lift fell from **`+36.57%`** (`p = 5.61e-17`) in Week 9 to **
 2. **Premature `<₹300` basket-floor recommendation (AI analytical error caught in human review):** AI recommended a `<₹300` basket floor based on the blended `-₹2.60/order` pre-store loss, missing that blending mixed `free_delivery` (`-₹14.27/order`) with `control` (`₹25` fee: **`+₹10.83/order` Opt A, `+₹3.74` Opt B, `+₹9.27` Opt C — positive before store cost**). **Fix:** Removed the basket-floor recommendation and added the by-arm `<₹300` breakdown.
 3. **Statistical wording overstatements & assumption labeling (caught in human review):** Tightened Week 16 lift from "is zero" to **not distinguishable from zero** (`-0.03%`, `p = 0.9940`), conversion from "failed" to **no conversion effect was detected**, qualified `> 9.5%` cannibalisation exclusion as **applying to the CUPED estimate only** (vs. `> 26.9%` unadjusted), explicitly labeled `0%` demand recapture and `0%` daytime spillover as separate assumptions, added `S7_w15_16` (`[ASSUMPTION ABOUT THE FUTURE]`), and checked Mumbai's post-fee density (`36.70`) directly against its own Option A break-even (`37.14`).
 4. **Code & schema defects caught by execution and automated tests:** DuckDB 2.0 `read_csv(..., nullstr=[])` `BinderException` (Phase 2), bare `pytest.exe` missing repo root on `sys.path` (Phase 3), DuckDB correlated-subquery `BinderException` (Phase 4), `csv.DictWriter` heterogeneous fieldnames `ValueError` (Phase 5), and 4 JSON key-name `KeyError`s in `app/streamlit_app.py` caught immediately by headless `AppTest` (Phase 6).
+
+---
+
+## 8. Bonus: Night Users' Day Orders & 4-Week Night Demand Forecast
+
+Built by `src/analyze_bonus.py` from `data/processed/` only (`sql/08_bonus_day_orders.sql`, `sql/09_bonus_night_daily.sql`).
+
+### 8.1 Do night users also order more in the day?
+
+- **Observational (night users chose themselves; not causal):** Night users (`8,968`, at least one night order since launch) changed their day orders by `-0.0019`/user/week (W1–8 `0.4317` → W9–16 `0.4299`), against `+0.0048` for the other `33,032` users. Difference-in-differences: **`-0.0066`/user/week** (`95% CI [-0.0143, +0.0010]`, `p = 0.0889`). No increase in night users' day orders was detected. Caveats: night users are defined by post-launch behaviour, their pre-launch level differed by `+0.0069`/week (`p = 0.1302`), and the fee offer reached both groups. The signup check (42,000 of 42,000 customers signed up on or before 3 Aug 2026) is identical to the main result.
+- **Causal (experiment only; measures the ₹0 vs ₹25 fee offer, not the effect of launching night delivery):** Day orders per assigned user over W9–16 were `3.4539` (free_delivery) vs. `3.4213` (control): **`+0.0326` (`+0.95%`), `95% CI [-0.0260, +0.0912]`, `p = 0.2752`** (n = 42,000, zero-order users included). CUPED on pre-launch day orders: `+0.0368` (`95% CI [-0.0086, +0.0822]`, `p = 0.1119`). No day-order effect of the fee offer was detected.
+
+### 8.2 Night demand forecast, next 4 weeks by city
+
+Daily delivered night orders per city (56 days, 2026-09-28 to 2026-11-22). Models were fit on the first 42 days and tested on a 14-day holdout (2026-11-09 to 2026-11-22). Rule: Single model for all cities: lower pooled holdout MAE across all 4 cities x 14 days (pre-specified). **Chosen: Seasonal naive (weekly)** (pooled MAE `9.66` vs. `9.83`; RMSE `13.44` vs. `12.85`; mean 80% coverage `91.1%` vs. `75.0%`). The MAE gap is small, so the choice is close.
+
+> **8 weeks is short history.** The 28-day forecast starts where the data ends (22 November 2026), covering 23 November 2026 to 20 December 2026. Those dates are already past, but no data after the last date is in this repo, so the forecast is NOT checked against actuals.
+
+![Night demand forecast by city](../outputs/bonus_night_forecast.svg)
+
+28-day average orders per store-night with an 80% interval of the 28-day average (from simulated paths; daily bounds are not averaged). Labels compare the interval with break-even: below, straddles, or above. Fee-restored rows are an **ASSUMPTION**; the Weeks 15–16 basis is the main scenario and the 8-week basis a sensitivity.
+
+| City | Current fee mix (forecast) | vs. blended BE A / B / C | ₹25 fee, W15–16 basis (main, ASSUMPTION) | vs. ₹25 BE A / B / C | ₹25 fee, 8-week basis (sensitivity) | vs. ₹25 BE A |
+| --- | ---: | --- | ---: | --- | ---: | --- |
+| Bengaluru | `43.68` [40.05, 47.38] | 46.57 / 63.70 / 49.49: straddles / below / below | `44.22` [40.55, 47.97] | 37.20 / 47.79 / 39.10: above / straddles / above | `41.43` [37.99, 44.94] | above |
+| Mumbai | `39.68` [36.77, 42.64] | 47.91 / 66.31 / 51.02: below / below / below | `38.49` [35.67, 41.37] | 37.14 / 47.51 / 39.01: straddles / below / straddles | `36.35` [33.69, 39.07] | straddles |
+| Hyderabad | `20.89` [18.52, 23.24] | 46.32 / 60.28 / 48.81: below / below / below | `20.67` [18.33, 23.00] | 36.35 / 43.09 / 37.64: below / below / below | `19.85` [17.60, 22.09] | below |
+| Gurugram | `22.11` [20.51, 23.74] | 48.23 / 66.08 / 51.28: below / below / below | `20.76` [19.26, 22.29] | 37.66 / 48.58 / 39.62: below / below / below | `19.95` [18.50, 21.42] | below |
+
+- **Fee-restored assumption:** Fee-restored orders = control-arm night orders x (city assigned users / city control users) in the reference window, divided by actual orders in that window (the Phase 4 S7 logic), applied as a multiplicative factor to every simulated forecast path. Assumes users who had free delivery behave like the control arm once the ₹25 fee returns (no backlash from losing a perk). Assumes the reference window's control-arm rate holds through the forecast period and is the same shape in every city. The 80% interval reflects forecast uncertainty only, not uncertainty in the fee factor.
+- **Reading:** Hyderabad and Gurugram are forecast well below every break-even, with or without the fee. Under the main fee assumption, Bengaluru clears its ₹25-fee Option A break-even, while Mumbai's interval contains it. With only 8 weeks of history, these are planning ranges, not findings.

@@ -146,6 +146,9 @@ def load_static_artifacts() -> dict[str, Any]:
     unit_economics = json.loads((OUT_DIR / "unit_economics_summary.json").read_text(encoding="utf-8"))
     experiment_deep_dive = json.loads((OUT_DIR / "experiment_deep_dive.json").read_text(encoding="utf-8"))
     cleaning_audit = json.loads((OUT_DIR / "cleaning_audit.json").read_text(encoding="utf-8"))
+    # Phase 8 (Bonus): precomputed by src/analyze_bonus.py from data/processed/ only
+    bonus_summary = json.loads((OUT_DIR / "bonus_summary.json").read_text(encoding="utf-8"))
+    bonus_daily = pd.read_csv(OUT_DIR / "bonus_daily_forecast.csv")
 
     sql_texts: dict[str, str] = {}
     if SQL_QUESTIONS_DIR.exists():
@@ -159,6 +162,8 @@ def load_static_artifacts() -> dict[str, Any]:
         "unit_economics": unit_economics,
         "experiment_deep_dive": experiment_deep_dive,
         "cleaning_audit": cleaning_audit,
+        "bonus_summary": bonus_summary,
+        "bonus_daily": bonus_daily,
         "sql_texts": sql_texts,
     }
 

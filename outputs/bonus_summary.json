@@ -1,0 +1,746 @@
+{
+  "meta": {
+    "phase": "Phase 8 (Bonus)",
+    "source": "data/processed/ only (zero data/raw dependency)",
+    "sql_files": [
+      "sql/08_bonus_day_orders.sql",
+      "sql/09_bonus_night_daily.sql"
+    ],
+    "uses_outputs": [
+      "outputs/unit_economics_summary.json",
+      "outputs/experiment_deep_dive.json"
+    ],
+    "random_seed": 20261122
+  },
+  "day_orders": {
+    "observational": {
+      "label": "OBSERVATIONAL — night users chose themselves; NOT a causal estimate",
+      "definition_night_user": ">= 1 cleaned delivered night order (00:00-03:59 IST) since launch",
+      "metric": "Day orders (04:00-23:59 IST) per user per week; pre = Weeks 1-8, post = Weeks 9-16",
+      "estimator": "Mean per-user change (post - pre) for night users minus the same for non-night users; Welch 95% CI",
+      "groups": [
+        {
+          "group": "night_users",
+          "n_users": 8968,
+          "day_orders_pre_per_week": 0.4317434210526316,
+          "day_orders_post_per_week": 0.42988960749330957,
+          "day_change_per_week": -0.001853813559322034,
+          "pct_change": -0.4293785310734463
+        },
+        {
+          "group": "non_night_users",
+          "n_users": 33032,
+          "day_orders_pre_per_week": 0.4248910147735529,
+          "day_orders_post_per_week": 0.4296629026398644,
+          "day_change_per_week": 0.0047718878663114556,
+          "pct_change": 1.123085144282152
+        }
+      ],
+      "did_diff_per_week": -0.00662570142563349,
+      "did_se": 0.003894362491238119,
+      "did_df": 14222.89834887134,
+      "did_ci_low": -0.014259161255577578,
+      "did_ci_high": 0.0010077584043105981,
+      "did_p_value": 0.08889780166648435,
+      "did_pct_of_night_users_pre_level": -1.534638654013395,
+      "pre_launch_level_gap_per_week": 0.006852406279078682,
+      "pre_launch_level_gap_ci": [
+        -0.002022232122917949,
+        0.015727044681075313
+      ],
+      "pre_launch_level_gap_p_value": 0.13017930176960812,
+      "signup_sensitivity": {
+        "rule": "Customers who signed up on or before 2026-08-03 (both periods fully observable)",
+        "n_users": 42000,
+        "n_users_all": 42000,
+        "identical_to_main": true,
+        "did_diff_per_week": -0.00662570142563349,
+        "did_ci_low": -0.014259161255577578,
+        "did_ci_high": 0.0010077584043105981,
+        "did_p_value": 0.08889780166648435
+      },
+      "caveats": [
+        "Night users are defined by behaviour after launch, so customers who became more active anyway are more likely to be classed as night users (selection on the outcome period).",
+        "Night users already ordered more in the day before launch, so the groups are not comparable at baseline.",
+        "The free_delivery offer reached both groups, so their changes also include the fee offer.",
+        "City splits are exploratory."
+      ]
+    },
+    "causal": {
+      "label": "CAUSAL (randomised experiment) — measures the ₹0 vs ₹25 night fee offer, NOT the effect of launching night delivery",
+      "metric": "Day orders (04:00-23:59 IST) per assigned user over Weeks 9-16 (8 weeks); zero-order users included",
+      "n_free_delivery": 21098,
+      "n_control": 20902,
+      "mean_free_delivery": 3.4539292823964356,
+      "mean_control": 3.421299397186872,
+      "diff": 0.03262988520956345,
+      "pct_lift": 0.9537278507807013,
+      "ci_low": -0.02597754694935544,
+      "ci_high": 0.09123731736848234,
+      "ci_pct_low": -0.7592889114210585,
+      "ci_pct_high": 2.6667446129824612,
+      "p_value": 0.2751700305902763,
+      "cuped": {
+        "covariate": "Pre-launch (Weeks 1-8) day orders per user",
+        "theta": 0.6366496994487618,
+        "diff": 0.0367992230958043,
+        "ci_low": -0.008574974322784742,
+        "ci_high": 0.08217342051439334,
+        "p_value": 0.11193050380539014
+      },
+      "phase5_crosscheck_day_orders_diff": 0.03262988520956345,
+      "phase5_crosscheck_matches": true
+    },
+    "by_city": [
+      {
+        "city": "Bengaluru",
+        "n_night_users": 3089,
+        "n_non_night_users": 11285,
+        "night_pre_per_week": 0.4223049530592425,
+        "night_post_per_week": 0.4259873745548721,
+        "non_night_pre_per_week": 0.4203588834736376,
+        "non_night_post_per_week": 0.4225963668586619,
+        "did_diff_per_week": 0.0014449381106052851,
+        "did_ci_low": -0.011289865061058741,
+        "did_ci_high": 0.014179741282269311,
+        "did_p_value": 0.8239813202876476,
+        "label": "EXPLORATORY"
+      },
+      {
+        "city": "Mumbai",
+        "n_night_users": 2736,
+        "n_non_night_users": 9905,
+        "night_pre_per_week": 0.44974415204678364,
+        "night_post_per_week": 0.448921783625731,
+        "non_night_pre_per_week": 0.42730943967693086,
+        "non_night_post_per_week": 0.4357269056032307,
+        "did_diff_per_week": -0.009239834347352479,
+        "did_ci_low": -0.023391421636093618,
+        "did_ci_high": 0.004911752941388658,
+        "did_p_value": 0.2005944944166248,
+        "label": "EXPLORATORY"
+      },
+      {
+        "city": "Hyderabad",
+        "n_night_users": 1560,
+        "n_non_night_users": 5898,
+        "night_pre_per_week": 0.4252403846153846,
+        "night_post_per_week": 0.42091346153846154,
+        "non_night_pre_per_week": 0.4258858935232282,
+        "non_night_post_per_week": 0.430824008138352,
+        "did_diff_per_week": -0.009265037692046847,
+        "did_ci_low": -0.027546504005137768,
+        "did_ci_high": 0.009016428621044074,
+        "did_p_value": 0.3204184026366496,
+        "label": "EXPLORATORY"
+      },
+      {
+        "city": "Gurugram",
+        "n_night_users": 1583,
+        "n_non_night_users": 5944,
+        "night_pre_per_week": 0.42545799115603283,
+        "night_post_per_week": 0.4134554643082754,
+        "non_night_pre_per_week": 0.42847829744279947,
+        "non_night_post_per_week": 0.43182200538358007,
+        "did_diff_per_week": -0.015346234788538042,
+        "did_ci_low": -0.03354086379408553,
+        "did_ci_high": 0.002848394217009444,
+        "did_p_value": 0.09826696282836501,
+        "label": "EXPLORATORY"
+      }
+    ]
+  },
+  "forecast": {
+    "series": {
+      "metric": "Daily cleaned delivered night orders (00:00-03:59 IST) by city",
+      "first_date": "2026-09-28",
+      "last_date": "2026-11-22",
+      "n_days": 56,
+      "total_night_orders": 29343.0,
+      "store_night_orders_total": 29343.0
+    },
+    "holdout": {
+      "train_start": "2026-09-28",
+      "train_end": "2026-11-08",
+      "holdout_start": "2026-11-09",
+      "holdout_end": "2026-11-22",
+      "holdout_days": 14,
+      "metrics": [
+        {
+          "model": "seasonal_naive",
+          "city": "Bengaluru",
+          "mae": 10.5,
+          "rmse": 13.987239082208367,
+          "mape_pct": 6.2851132306226205,
+          "coverage_80_pct": 100.0,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 171.21428571428572,
+          "holdout_avg_point": 173.85714285714286,
+          "holdout_avg_p10": 162.02906471157968,
+          "holdout_avg_p90": 185.51722851428647,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "seasonal_naive",
+          "city": "Mumbai",
+          "mae": 13.5,
+          "rmse": 19.27804080146261,
+          "mape_pct": 9.077450028888943,
+          "coverage_80_pct": 64.28571428571429,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 158.5,
+          "holdout_avg_point": 162.42857142857142,
+          "holdout_avg_p10": 152.91044446514354,
+          "holdout_avg_p90": 171.70966069451126,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "seasonal_naive",
+          "city": "Hyderabad",
+          "mae": 7.857142857142857,
+          "rmse": 9.365590516047865,
+          "mape_pct": 9.46910415470902,
+          "coverage_80_pct": 100.0,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 86.28571428571429,
+          "holdout_avg_point": 89.85714285714286,
+          "holdout_avg_p10": 81.13673705855335,
+          "holdout_avg_p90": 99.04569191946229,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "seasonal_naive",
+          "city": "Gurugram",
+          "mae": 6.785714285714286,
+          "rmse": 8.233208019096462,
+          "mape_pct": 7.559181750070695,
+          "coverage_80_pct": 100.0,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 91.5,
+          "holdout_avg_point": 93.42857142857143,
+          "holdout_avg_p10": 87.83502293467875,
+          "holdout_avg_p90": 99.0531805195692,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "ets_damped_trend_weekly",
+          "city": "Bengaluru",
+          "mae": 10.117543385439346,
+          "rmse": 12.015712682052618,
+          "mape_pct": 6.0974743122821025,
+          "coverage_80_pct": 85.71428571428571,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 171.21428571428572,
+          "holdout_avg_point": 170.75374840130667,
+          "holdout_avg_p10": 166.18529392342361,
+          "holdout_avg_p90": 175.4616641462102,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "ets_damped_trend_weekly",
+          "city": "Mumbai",
+          "mae": 16.149282534464923,
+          "rmse": 19.673643680062778,
+          "mape_pct": 10.517208087441155,
+          "coverage_80_pct": 50.0,
+          "coverage_95_pct": 71.42857142857143,
+          "holdout_avg_actual": 158.5,
+          "holdout_avg_point": 156.6011722567085,
+          "holdout_avg_p10": 153.3229463660615,
+          "holdout_avg_p90": 159.88361066361813,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "ets_damped_trend_weekly",
+          "city": "Hyderabad",
+          "mae": 6.14869359371398,
+          "rmse": 7.264739600077257,
+          "mape_pct": 7.199250567624641,
+          "coverage_80_pct": 92.85714285714286,
+          "coverage_95_pct": 100.0,
+          "holdout_avg_actual": 86.28571428571429,
+          "holdout_avg_point": 87.42998223431529,
+          "holdout_avg_p10": 84.0689166617064,
+          "holdout_avg_p90": 90.74620838034059,
+          "holdout_avg_in_80": true
+        },
+        {
+          "model": "ets_damped_trend_weekly",
+          "city": "Gurugram",
+          "mae": 6.89158131962286,
+          "rmse": 8.747512085720086,
+          "mape_pct": 7.81508989231134,
+          "coverage_80_pct": 71.42857142857143,
+          "coverage_95_pct": 78.57142857142857,
+          "holdout_avg_actual": 91.5,
+          "holdout_avg_point": 94.80229015068979,
+          "holdout_avg_p10": 92.54818993456249,
+          "holdout_avg_p90": 97.04017870657928,
+          "holdout_avg_in_80": false
+        }
+      ],
+      "pooled": {
+        "seasonal_naive": {
+          "pooled_mae": 9.660714285714286,
+          "pooled_rmse": 13.44233716923618,
+          "mean_coverage_80_pct": 91.07142857142857,
+          "mean_coverage_95_pct": 100.0
+        },
+        "ets_damped_trend_weekly": {
+          "pooled_mae": 9.826775208310277,
+          "pooled_rmse": 12.852285945061132,
+          "mean_coverage_80_pct": 75.0,
+          "mean_coverage_95_pct": 87.5
+        }
+      },
+      "selection_rule": "Single model for all cities: lower pooled holdout MAE across all 4 cities x 14 days (pre-specified)",
+      "chosen_model": "seasonal_naive",
+      "chosen_model_label": "Seasonal naive (weekly)"
+    },
+    "models": {
+      "seasonal_naive": "Each day repeats the same weekday of the last observed week; intervals from simulated paths with normal errors scaled to past seasonal-naive residuals (errors accumulate each week ahead).",
+      "ets_damped_trend_weekly": "statsmodels ETSModel(error='add', trend='add', damped_trend=True, seasonal='add', seasonal_periods=7); intervals from 5,000 simulated paths."
+    },
+    "horizon": {
+      "start": "2026-11-23",
+      "end": "2026-12-20",
+      "days": 28,
+      "n_simulated_paths": 5000,
+      "note": "The 28-day forecast starts where the data ends (22 November 2026), covering 23 November 2026 to 20 December 2026. Those dates are already past, but no data after the last date is in this repo, so the forecast is NOT checked against actuals."
+    },
+    "interval_method_28d_average": "80% interval of the 28-day average = 10th-90th percentile of the average of each simulated 28-day path (daily interval bounds are never averaged or added).",
+    "fee_restored_scenario": {
+      "label": "ASSUMPTION — not a finding",
+      "method": "Fee-restored orders = control-arm night orders x (city assigned users / city control users) in the reference window, divided by actual orders in that window (the Phase 4 S7 logic), applied as a multiplicative factor to every simulated forecast path.",
+      "main": {
+        "basis": "Weeks 15-16 (lift had faded; Phase 5 S7_w15_16)",
+        "phase5_fd_order_drop_pct": -3.54,
+        "factors": {
+          "Bengaluru": {
+            "actual_orders": 2397.0,
+            "control_orders": 1202.0,
+            "user_scale": 2.0191038067144262,
+            "expected_orders_fee_restored": 2426.9627756707405,
+            "factor": 1.0125001150065667,
+            "actual_density": 42.80357142857143,
+            "expected_density": 43.33862099412037
+          },
+          "Mumbai": {
+            "actual_orders": 2219.0,
+            "control_orders": 1065.0,
+            "user_scale": 2.0212663895107132,
+            "expected_orders_fee_restored": 2152.6487048289096,
+            "factor": 0.9700985600851327,
+            "actual_density": 39.625,
+            "expected_density": 38.440155443373385
+          },
+          "Hyderabad": {
+            "actual_orders": 1208.0,
+            "control_orders": 598.0,
+            "user_scale": 1.9989279013669257,
+            "expected_orders_fee_restored": 1195.3588850174215,
+            "factor": 0.9895355008422363,
+            "actual_density": 21.571428571428573,
+            "expected_density": 21.345694375311098
+          },
+          "Gurugram": {
+            "actual_orders": 1281.0,
+            "control_orders": 607.0,
+            "user_scale": 1.981832543443918,
+            "expected_orders_fee_restored": 1202.9723538704582,
+            "factor": 0.9390884885795926,
+            "actual_density": 22.875,
+            "expected_density": 21.48164917625818
+          }
+        }
+      },
+      "sensitivity": {
+        "basis": "8-week average, Weeks 9-16 (Phase 4 S7)",
+        "phase5_fd_order_drop_pct": -12.93,
+        "factors": {
+          "Bengaluru": {
+            "actual_orders": 10070.0,
+            "control_orders": 4731.0,
+            "user_scale": 2.0191038067144262,
+            "expected_orders_fee_restored": 9552.380109565951,
+            "factor": 0.9485978261733814,
+            "actual_density": 44.955357142857146,
+            "expected_density": 42.64455406056228
+          },
+          "Mumbai": {
+            "actual_orders": 8973.0,
+            "control_orders": 4067.0,
+            "user_scale": 2.0212663895107132,
+            "expected_orders_fee_restored": 8220.49040614007,
+            "factor": 0.91613623159925,
+            "actual_density": 40.058035714285715,
+            "expected_density": 36.69861788455388
+          },
+          "Hyderabad": {
+            "actual_orders": 5061.0,
+            "control_orders": 2406.0,
+            "user_scale": 1.9989279013669257,
+            "expected_orders_fee_restored": 4809.420530688823,
+            "factor": 0.9502905612900263,
+            "actual_density": 22.59375,
+            "expected_density": 21.470627369146534
+          },
+          "Gurugram": {
+            "actual_orders": 5239.0,
+            "control_orders": 2385.0,
+            "user_scale": 1.981832543443918,
+            "expected_orders_fee_restored": 4726.6706161137445,
+            "factor": 0.9022085543259677,
+            "actual_density": 23.388392857142858,
+            "expected_density": 21.101208107650645
+          }
+        }
+      },
+      "caveats": [
+        "Assumes users who had free delivery behave like the control arm once the ₹25 fee returns (no backlash from losing a perk).",
+        "Assumes the reference window's control-arm rate holds through the forecast period and is the same shape in every city.",
+        "The 80% interval reflects forecast uncertainty only, not uncertainty in the fee factor."
+      ]
+    },
+    "breakeven_comparison": {
+      "baseline_uses": "Blended break-even (current 50/50 fee mix), Options A/B/C",
+      "fee_restored_uses": "Control-arm (₹25 fee) break-even, Options A/B/C",
+      "labels": "below = 80% interval entirely below break-even; above = entirely above; straddles = interval contains break-even",
+      "source": "outputs/unit_economics_summary.json breakeven_by_city"
+    },
+    "city_forecast": [
+      {
+        "city": "Bengaluru",
+        "model": "seasonal_naive",
+        "night_stores": 4,
+        "hist_avg_daily_orders_56d": 179.82142857142858,
+        "hist_avg_daily_orders_last_14d": 171.21428571428572,
+        "fc_avg_daily_orders": 174.71428571428572,
+        "fc_avg_daily_orders_p10": 160.20543609723666,
+        "fc_avg_daily_orders_p90": 189.51293531357894,
+        "fc_total_orders_28d": 4892.0,
+        "fc_per_sn": 43.67857142857143,
+        "fc_per_sn_p10": 40.051359024309164,
+        "fc_per_sn_p90": 47.378233828394734,
+        "fee_main_w15_16_factor": 1.0125001150065667,
+        "fee_main_w15_16_per_sn": 44.22455859475111,
+        "fee_main_w15_16_per_sn_p10": 40.55200561828232,
+        "fee_main_w15_16_per_sn_p90": 47.97046720005767,
+        "fee_sens_8w_factor": 0.9485978261733814,
+        "fee_sens_8w_per_sn": 41.43339790750162,
+        "fee_sens_8w_per_sn_p10": 37.992632105749315,
+        "fee_sens_8w_per_sn_p90": 44.942889617549405,
+        "be_blended_opt_a": 46.57,
+        "be_control_opt_a": 37.2,
+        "label_baseline_opt_a": "straddles",
+        "label_fee_main_opt_a": "above",
+        "label_fee_sens_opt_a": "above",
+        "be_blended_opt_b": 63.7,
+        "be_control_opt_b": 47.79,
+        "label_baseline_opt_b": "below",
+        "label_fee_main_opt_b": "straddles",
+        "label_fee_sens_opt_b": "below",
+        "be_blended_opt_c": 49.49,
+        "be_control_opt_c": 39.1,
+        "label_baseline_opt_c": "below",
+        "label_fee_main_opt_c": "above",
+        "label_fee_sens_opt_c": "straddles"
+      },
+      {
+        "city": "Mumbai",
+        "model": "seasonal_naive",
+        "night_stores": 4,
+        "hist_avg_daily_orders_56d": 160.23214285714286,
+        "hist_avg_daily_orders_last_14d": 158.5,
+        "fc_avg_daily_orders": 158.71428571428572,
+        "fc_avg_daily_orders_p10": 147.09256111611194,
+        "fc_avg_daily_orders_p90": 170.57971743878687,
+        "fc_total_orders_28d": 4444.0,
+        "fc_per_sn": 39.67857142857143,
+        "fc_per_sn_p10": 36.773140279027984,
+        "fc_per_sn_p90": 42.64492935969672,
+        "fee_main_w15_16_factor": 0.9700985600851327,
+        "fee_main_w15_16_per_sn": 38.492125009092234,
+        "fee_main_w15_16_per_sn_p10": 35.67357043449365,
+        "fee_main_w15_16_per_sn_p90": 41.36978456677399,
+        "fee_sens_8w_factor": 0.91613623159925,
+        "fee_sens_8w_per_sn": 36.3509769038131,
+        "fee_sens_8w_per_sn_p10": 33.68920615929929,
+        "fee_sens_8w_per_sn_p90": 39.068564880408765,
+        "be_blended_opt_a": 47.91,
+        "be_control_opt_a": 37.14,
+        "label_baseline_opt_a": "below",
+        "label_fee_main_opt_a": "straddles",
+        "label_fee_sens_opt_a": "straddles",
+        "be_blended_opt_b": 66.31,
+        "be_control_opt_b": 47.51,
+        "label_baseline_opt_b": "below",
+        "label_fee_main_opt_b": "below",
+        "label_fee_sens_opt_b": "below",
+        "be_blended_opt_c": 51.02,
+        "be_control_opt_c": 39.01,
+        "label_baseline_opt_c": "below",
+        "label_fee_main_opt_c": "straddles",
+        "label_fee_sens_opt_c": "straddles"
+      },
+      {
+        "city": "Hyderabad",
+        "model": "seasonal_naive",
+        "night_stores": 4,
+        "hist_avg_daily_orders_56d": 90.375,
+        "hist_avg_daily_orders_last_14d": 86.28571428571429,
+        "fc_avg_daily_orders": 83.57142857142857,
+        "fc_avg_daily_orders_p10": 74.08786718251417,
+        "fc_avg_daily_orders_p90": 92.96487132875852,
+        "fc_total_orders_28d": 2340.0,
+        "fc_per_sn": 20.892857142857142,
+        "fc_per_sn_p10": 18.521966795628543,
+        "fc_per_sn_p90": 23.24121783218963,
+        "fee_main_w15_16_factor": 0.9895355008422363,
+        "fee_main_w15_16_per_sn": 20.674223856882435,
+        "fee_main_w15_16_per_sn_p10": 18.328143689695562,
+        "fee_main_w15_16_per_sn_p90": 22.99801012775928,
+        "fee_sens_8w_factor": 0.9502905612900263,
+        "fee_sens_8w_per_sn": 19.85428494123805,
+        "fee_sens_8w_per_sn_p10": 17.601250222413075,
+        "fee_sens_8w_per_sn_p90": 22.085909938815252,
+        "be_blended_opt_a": 46.32,
+        "be_control_opt_a": 36.35,
+        "label_baseline_opt_a": "below",
+        "label_fee_main_opt_a": "below",
+        "label_fee_sens_opt_a": "below",
+        "be_blended_opt_b": 60.28,
+        "be_control_opt_b": 43.09,
+        "label_baseline_opt_b": "below",
+        "label_fee_main_opt_b": "below",
+        "label_fee_sens_opt_b": "below",
+        "be_blended_opt_c": 48.81,
+        "be_control_opt_c": 37.64,
+        "label_baseline_opt_c": "below",
+        "label_fee_main_opt_c": "below",
+        "label_fee_sens_opt_c": "below"
+      },
+      {
+        "city": "Gurugram",
+        "model": "seasonal_naive",
+        "night_stores": 4,
+        "hist_avg_daily_orders_56d": 93.55357142857143,
+        "hist_avg_daily_orders_last_14d": 91.5,
+        "fc_avg_daily_orders": 88.42857142857143,
+        "fc_avg_daily_orders_p10": 82.03295939153949,
+        "fc_avg_daily_orders_p90": 94.95752061804833,
+        "fc_total_orders_28d": 2476.0,
+        "fc_per_sn": 22.107142857142858,
+        "fc_per_sn_p10": 20.508239847884873,
+        "fc_per_sn_p90": 23.739380154512084,
+        "fee_main_w15_16_factor": 0.9390884885795926,
+        "fee_main_w15_16_per_sn": 20.76056337252742,
+        "fee_main_w15_16_per_sn_p10": 19.25905196217798,
+        "fee_main_w15_16_per_sn_p90": 22.29337862911713,
+        "fee_sens_8w_factor": 0.9022085543259677,
+        "fee_sens_8w_per_sn": 19.9452533974205,
+        "fee_sens_8w_per_sn_p10": 18.502709424930416,
+        "fee_sens_8w_per_sn_p90": 21.417871849796914,
+        "be_blended_opt_a": 48.23,
+        "be_control_opt_a": 37.66,
+        "label_baseline_opt_a": "below",
+        "label_fee_main_opt_a": "below",
+        "label_fee_sens_opt_a": "below",
+        "be_blended_opt_b": 66.08,
+        "be_control_opt_b": 48.58,
+        "label_baseline_opt_b": "below",
+        "label_fee_main_opt_b": "below",
+        "label_fee_sens_opt_b": "below",
+        "be_blended_opt_c": 51.28,
+        "be_control_opt_c": 39.62,
+        "label_baseline_opt_c": "below",
+        "label_fee_main_opt_c": "below",
+        "label_fee_sens_opt_c": "below"
+      }
+    ],
+    "model_fit_info": {
+      "holdout::seasonal_naive::Bengaluru": {
+        "sigma_seasonal_residual": 21.955799754441713
+      },
+      "holdout::seasonal_naive::Mumbai": {
+        "sigma_seasonal_residual": 17.177227449653884
+      },
+      "holdout::seasonal_naive::Hyderabad": {
+        "sigma_seasonal_residual": 16.3707055437449
+      },
+      "holdout::seasonal_naive::Gurugram": {
+        "sigma_seasonal_residual": 10.276186062932103
+      },
+      "holdout::ets_damped_trend_weekly::Bengaluru": {
+        "aic": 366.0414140576722,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.9551533904285526,
+          "4": 200.0507474684704,
+          "5": -1.71200865297199,
+          "6": 6.2586209472336,
+          "7": 6.805407865429488,
+          "8": 4.999800342266861,
+          "9": -5.6022072188716585,
+          "10": 8.024918200870435,
+          "11": 2.8850619243398548,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "holdout::ets_damped_trend_weekly::Mumbai": {
+        "aic": 335.96561686563984,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.8,
+          "4": 196.5750169341891,
+          "5": -10.994871217391141,
+          "6": 11.722195826856305,
+          "7": 0.01092005696477645,
+          "8": 5.2430363338817,
+          "9": 4.109284066094843,
+          "10": -2.48903909875521,
+          "11": 9.435180373861234,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "holdout::ets_damped_trend_weekly::Hyderabad": {
+        "aic": 338.4396143554945,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.9347107084068916,
+          "4": 100.84805728702888,
+          "5": -1.056845600028628,
+          "6": 0.5531649955675221,
+          "7": -2.0573556563858855,
+          "8": -0.6923026435613328,
+          "9": 0.33307516977931906,
+          "10": 14.499431257760046,
+          "11": -4.536287378846996,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "holdout::ets_damped_trend_weekly::Gurugram": {
+        "aic": 307.03075870980217,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.8,
+          "4": 82.4059034028894,
+          "5": 1.4817284169314127,
+          "6": 6.929862531454291,
+          "7": 6.994648631959474,
+          "8": 9.409586800045545,
+          "9": 6.845259155795007,
+          "10": 6.807401026291994,
+          "11": 8.300590368240485,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "final::seasonal_naive::Bengaluru": {
+        "sigma_seasonal_residual": 21.28331721881565
+      },
+      "final::ets_damped_trend_weekly::Bengaluru": {
+        "aic": 474.9239628461246,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.9477813885490245,
+          "4": 199.74697676243238,
+          "5": -1.9559352436907196,
+          "6": 10.136693969011183,
+          "7": 9.240616034655574,
+          "8": 5.199336642412547,
+          "9": -5.382259112583683,
+          "10": 8.162595636505253,
+          "11": 5.147020554417399,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "final::seasonal_naive::Mumbai": {
+        "sigma_seasonal_residual": 17.737887502778467
+      },
+      "final::ets_damped_trend_weekly::Mumbai": {
+        "aic": 466.2751960229549,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.8,
+          "4": 194.1267631039044,
+          "5": -10.340068330450872,
+          "6": 4.618963663153723,
+          "7": 3.1453960118266915,
+          "8": 8.091187245549504,
+          "9": 0.17931657881125954,
+          "10": 1.6288933794231757,
+          "11": 13.914647347603188,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "final::seasonal_naive::Hyderabad": {
+        "sigma_seasonal_residual": 14.480105986758353
+      },
+      "final::ets_damped_trend_weekly::Hyderabad": {
+        "aic": 433.8951453918851,
+        "params": {
+          "0": 0.0001,
+          "1": 1e-08,
+          "2": 9.999000000000001e-05,
+          "3": 0.9547822273322222,
+          "4": 101.57944128203324,
+          "5": -0.7746295675637143,
+          "6": 0.7069609929399298,
+          "7": -4.40165976075807,
+          "8": -3.7717811216545636,
+          "9": -0.5285223299650718,
+          "10": 11.327411051438018,
+          "11": -7.204903348468933,
+          "12": 0.0
+        },
+        "warnings": []
+      },
+      "final::seasonal_naive::Gurugram": {
+        "sigma_seasonal_residual": 9.927286658909537
+      },
+      "final::ets_damped_trend_weekly::Gurugram": {
+        "aic": 403.9074012401834,
+        "params": {
+          "0": 0.0297565953668064,
+          "1": 0.028042129431891313,
+          "2": 9.702434046331936e-05,
+          "3": 0.8,
+          "4": 81.61355268883095,
+          "5": 3.570649753116854,
+          "6": 2.6624814302692466,
+          "7": 3.8717208997915544,
+          "8": 6.241631518421077,
+          "9": 3.360713405503199,
+          "10": 4.125483574445957,
+          "11": 3.031174753249296,
+          "12": 0.0
+        },
+        "warnings": []
+      }
+    },
+    "caveats": [
+      "8 weeks (56 days) is a short history: only 8 weekly cycles, and the last 14 days are used for the holdout.",
+      "The history includes the free-delivery novelty fade and a 50/50 fee mix, so the trend may not continue.",
+      "No holiday, payday or yearly seasonality can be learned from 8 weeks.",
+      "Forecast dates (23 Nov - 20 Dec 2026) are already past but cannot be checked: no data after 22 Nov 2026 is in the repo."
+    ]
+  }
+}

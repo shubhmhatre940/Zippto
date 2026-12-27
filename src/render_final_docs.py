@@ -269,6 +269,8 @@ def load_all_inputs() -> dict[str, Any]:
     ue = json.loads((OUT_DIR / "unit_economics_summary.json").read_text(encoding="utf-8"))
     exp = json.loads((OUT_DIR / "experiment_deep_dive.json").read_text(encoding="utf-8"))
     sql_files = {p.name: p.read_text(encoding="utf-8").strip() for p in sorted(SQL_Q_DIR.glob("*.sql"))}
+    bonus_path = OUT_DIR / "bonus_summary.json"
+    bonus = json.loads(bonus_path.read_text(encoding="utf-8")) if bonus_path.exists() else None
     return {
         "cost_sheet": cost_sheet,
         "cleaning": cleaning,
@@ -276,6 +278,7 @@ def load_all_inputs() -> dict[str, Any]:
         "ue": ue,
         "exp": exp,
         "sql_files": sql_files,
+        "bonus": bonus,
     }
 
 
@@ -775,7 +778,66 @@ def build_full_report_md(data: dict[str, Any]) -> str:
             "",
         ]
     )
+    if data.get("bonus"):
+        lines.extend(build_bonus_section_md(data["bonus"]))
     return "\n".join(lines)
+
+
+def build_bonus_section_md(bonus: dict[str, Any]) -> list[str]:
+    """Phase 8 (Bonus): short, code-backed section appended after Section 7 (AI Judgment unchanged)."""
+    obs = bonus["day_orders"]["observational"]
+    cau = bonus["day_orders"]["causal"]
+    fc = bonus["forecast"]
+    ho = fc["holdout"]
+    pooled = ho["pooled"]
+    chosen = ho["chosen_model"]
+    other = next(m for m in pooled if m != chosen)
+    g_n, g_o = obs["groups"][0], obs["groups"][1]
+    fee = fc["fee_restored_scenario"]
+    sens = obs["signup_sensitivity"]
+
+    out = [
+        "---",
+        "",
+        "## 8. Bonus: Night Users' Day Orders & 4-Week Night Demand Forecast",
+        "",
+        "Built by `src/analyze_bonus.py` from `data/processed/` only (`sql/08_bonus_day_orders.sql`, `sql/09_bonus_night_daily.sql`).",
+        "",
+        "### 8.1 Do night users also order more in the day?",
+        "",
+        f"- **Observational (night users chose themselves; not causal):** Night users (`{g_n['n_users']:,}`, at least one night order since launch) changed their day orders by `{g_n['day_change_per_week']:+.4f}`/user/week (W1–8 `{g_n['day_orders_pre_per_week']:.4f}` → W9–16 `{g_n['day_orders_post_per_week']:.4f}`), against `{g_o['day_change_per_week']:+.4f}` for the other `{g_o['n_users']:,}` users. Difference-in-differences: **`{obs['did_diff_per_week']:+.4f}`/user/week** (`95% CI [{obs['did_ci_low']:+.4f}, {obs['did_ci_high']:+.4f}]`, `p = {fmt_p(obs['did_p_value'])}`). No increase in night users' day orders was detected. Caveats: night users are defined by post-launch behaviour, their pre-launch level differed by `{obs['pre_launch_level_gap_per_week']:+.4f}`/week (`p = {fmt_p(obs['pre_launch_level_gap_p_value'])}`), and the fee offer reached both groups. The signup check ({sens['n_users']:,} of {sens['n_users_all']:,} customers signed up on or before 3 Aug 2026) is {'identical to the main result' if sens['identical_to_main'] else 'reported in the JSON'}.",
+        f"- **Causal (experiment only; measures the ₹0 vs ₹25 fee offer, not the effect of launching night delivery):** Day orders per assigned user over W9–16 were `{cau['mean_free_delivery']:.4f}` (free_delivery) vs. `{cau['mean_control']:.4f}` (control): **`{cau['diff']:+.4f}` (`{cau['pct_lift']:+.2f}%`), `95% CI [{cau['ci_low']:+.4f}, {cau['ci_high']:+.4f}]`, `p = {fmt_p(cau['p_value'])}`** (n = {cau['n_free_delivery'] + cau['n_control']:,}, zero-order users included). CUPED on pre-launch day orders: `{cau['cuped']['diff']:+.4f}` (`95% CI [{cau['cuped']['ci_low']:+.4f}, {cau['cuped']['ci_high']:+.4f}]`, `p = {fmt_p(cau['cuped']['p_value'])}`). No day-order effect of the fee offer was detected.",
+        "",
+        "### 8.2 Night demand forecast, next 4 weeks by city",
+        "",
+        f"Daily delivered night orders per city ({fc['series']['n_days']} days, {fc['series']['first_date']} to {fc['series']['last_date']}). Models were fit on the first {fc['series']['n_days'] - ho['holdout_days']} days and tested on a {ho['holdout_days']}-day holdout ({ho['holdout_start']} to {ho['holdout_end']}). Rule: {ho['selection_rule']}. **Chosen: {ho['chosen_model_label']}** (pooled MAE `{pooled[chosen]['pooled_mae']:.2f}` vs. `{pooled[other]['pooled_mae']:.2f}`; RMSE `{pooled[chosen]['pooled_rmse']:.2f}` vs. `{pooled[other]['pooled_rmse']:.2f}`; mean 80% coverage `{pooled[chosen]['mean_coverage_80_pct']:.1f}%` vs. `{pooled[other]['mean_coverage_80_pct']:.1f}%`). The MAE gap is small, so the choice is close.",
+        "",
+        f"> **8 weeks is short history.** {fc['horizon']['note']}",
+        "",
+        "![Night demand forecast by city](../outputs/bonus_night_forecast.svg)",
+        "",
+        "28-day average orders per store-night with an 80% interval of the 28-day average (from simulated paths; daily bounds are not averaged). Labels compare the interval with break-even: below, straddles, or above. Fee-restored rows are an **ASSUMPTION**; the Weeks 15–16 basis is the main scenario and the 8-week basis a sensitivity.",
+        "",
+        "| City | Current fee mix (forecast) | vs. blended BE A / B / C | ₹25 fee, W15–16 basis (main, ASSUMPTION) | vs. ₹25 BE A / B / C | ₹25 fee, 8-week basis (sensitivity) | vs. ₹25 BE A |",
+        "| --- | ---: | --- | ---: | --- | ---: | --- |",
+    ]
+    for r in fc["city_forecast"]:
+        out.append(
+            f"| {r['city']} | `{r['fc_per_sn']:.2f}` [{r['fc_per_sn_p10']:.2f}, {r['fc_per_sn_p90']:.2f}] | "
+            f"{r['be_blended_opt_a']:.2f} / {r['be_blended_opt_b']:.2f} / {r['be_blended_opt_c']:.2f}: {r['label_baseline_opt_a']} / {r['label_baseline_opt_b']} / {r['label_baseline_opt_c']} | "
+            f"`{r['fee_main_w15_16_per_sn']:.2f}` [{r['fee_main_w15_16_per_sn_p10']:.2f}, {r['fee_main_w15_16_per_sn_p90']:.2f}] | "
+            f"{r['be_control_opt_a']:.2f} / {r['be_control_opt_b']:.2f} / {r['be_control_opt_c']:.2f}: {r['label_fee_main_opt_a']} / {r['label_fee_main_opt_b']} / {r['label_fee_main_opt_c']} | "
+            f"`{r['fee_sens_8w_per_sn']:.2f}` [{r['fee_sens_8w_per_sn_p10']:.2f}, {r['fee_sens_8w_per_sn_p90']:.2f}] | {r['label_fee_sens_opt_a']} |"
+        )
+    out.extend(
+        [
+            "",
+            f"- **Fee-restored assumption:** {fee['method']} " + " ".join(fee["caveats"]),
+            "- **Reading:** Hyderabad and Gurugram are forecast well below every break-even, with or without the fee. Under the main fee assumption, Bengaluru clears its ₹25-fee Option A break-even, while Mumbai's interval contains it. With only 8 weeks of history, these are planning ranges, not findings.",
+            "",
+        ]
+    )
+    return out
 
 
 def wrap_report_html(body_html: str) -> str:
@@ -926,21 +988,25 @@ def wrap_report_html(body_html: str) -> str:
 
 
 def main() -> None:
+    import sys
+
+    report_only = "--report-only" in sys.argv[1:]
     data = load_all_inputs()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-    cfo_md = build_cfo_memo_md(data)
-    CFO_MD.write_text(cfo_md, encoding="utf-8")
-    cfo_html = wrap_cfo_html(markdown_to_html_body(cfo_md, DOCS_DIR))
-    cfo_pages = render_html_to_pdf(cfo_html, CFO_PDF)
+    if not report_only:
+        cfo_md = build_cfo_memo_md(data)
+        CFO_MD.write_text(cfo_md, encoding="utf-8")
+        cfo_html = wrap_cfo_html(markdown_to_html_body(cfo_md, DOCS_DIR))
+        cfo_pages = render_html_to_pdf(cfo_html, CFO_PDF)
+        print(f"Wrote {CFO_MD} ({CFO_MD.stat().st_size:,} bytes)")
+        print(f"Wrote {CFO_PDF} ({CFO_PDF.stat().st_size:,} bytes, {cfo_pages} page(s))")
 
     rep_md = build_full_report_md(data)
     REPORT_MD.write_text(rep_md, encoding="utf-8")
     rep_html = wrap_report_html(markdown_to_html_body(rep_md, DOCS_DIR))
     rep_pages = render_html_to_pdf(rep_html, REPORT_PDF)
 
-    print(f"Wrote {CFO_MD} ({CFO_MD.stat().st_size:,} bytes)")
-    print(f"Wrote {CFO_PDF} ({CFO_PDF.stat().st_size:,} bytes, {cfo_pages} page(s))")
     print(f"Wrote {REPORT_MD} ({REPORT_MD.stat().st_size:,} bytes)")
     print(f"Wrote {REPORT_PDF} ({REPORT_PDF.stat().st_size:,} bytes, {rep_pages} page(s))")
 
