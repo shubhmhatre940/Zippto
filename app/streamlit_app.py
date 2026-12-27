@@ -1849,11 +1849,11 @@ def render_tab_bonus(bonus: dict[str, Any], daily: pd.DataFrame) -> None:
         c3.metric(
             "Pre-launch level gap",
             f"{obs['pre_launch_level_gap_per_week']:+.4f}",
-            f"p = {fmt_p(obs['pre_launch_level_gap_p_value'])}",
+            f"p = {fmt_p(obs['pre_launch_level_gap_p_value'])} (not significant)",
             delta_color="off",
             delta_arrow="off",
             border=True,
-            help="Night users' pre-launch day orders per week minus non-night users'.",
+            help="Night users' pre-launch day orders per week minus non-night users'. No significant difference detected at baseline, but self-selection still prevents a causal claim.",
         )
         sens = obs["signup_sensitivity"]
         st.caption(
@@ -1962,7 +1962,7 @@ def render_tab_bonus(bonus: dict[str, Any], daily: pd.DataFrame) -> None:
                 "City": hm["city"],
                 "MAE": hm["mae"].round(2),
                 "RMSE": hm["rmse"].round(2),
-                "MAPE %": hm["mape_pct"].round(2),
+                "MAPE %": hm["mape_pct"].map(lambda v: "—" if pd.isna(v) else f"{v:.2f}"),
                 "80% coverage %": hm["coverage_80_pct"].round(1),
                 "95% coverage %": hm["coverage_95_pct"].round(1),
             }
@@ -1976,7 +1976,14 @@ def render_tab_bonus(bonus: dict[str, Any], daily: pd.DataFrame) -> None:
         )
 
         st.markdown("**28-day average forecast per store-night vs. break-even (80% interval of the 28-day average)**")
-        st.caption(fc["interval_method_28d_average"] + " " + fc["breakeven_comparison"]["labels"] + ".")
+        st.caption(
+            fc["interval_method_28d_average"]
+            + " "
+            + fc["breakeven_comparison"]["labels"]
+            + ". Fee-restored break-even: "
+            + fc["breakeven_comparison"]["fee_restored_uses"]
+            + "."
+        )
         be_rows = []
         for r in fc["city_forecast"]:
             be_rows.append(
@@ -2015,6 +2022,26 @@ def render_tab_bonus(bonus: dict[str, Any], daily: pd.DataFrame) -> None:
         st.dataframe(
             pd.DataFrame(be_rows), width="stretch", hide_index=True,
             alt="Forecast 28-day average night orders per store-night with 80 percent interval versus each city's break-even under options A, B and C",
+        )
+        st.markdown("**City `free_delivery` fee-removal factors (applied only to the `free_delivery` share; `control` share × 1.0)**")
+        factor_rows = []
+        for r in fc["city_forecast"]:
+            factor_rows.append(
+                {
+                    "City": r["city"],
+                    "Forecast free_delivery share (W16)": f"{100 * r['forecast_fd_share']:.1f}%",
+                    "W15–16 factor (main)": f"{r['fee_main_w15_16_fd_factor']:.4f}",
+                    "W15–16 % change": f"{r['fee_main_w15_16_fd_change_pct']:+.2f}%",
+                    "Flag": "Noise (> 1.0)" if r["fee_main_w15_16_is_noise_above_one"] else "—",
+                    "8-week factor (sens.)": f"{r['fee_sens_8w_fd_factor']:.4f}",
+                    "8-week % change": f"{r['fee_sens_8w_fd_change_pct']:+.2f}%",
+                }
+            )
+        st.dataframe(
+            pd.DataFrame(factor_rows),
+            width="stretch",
+            hide_index=True,
+            alt="City-level free_delivery fee-removal factors for Weeks 15–16 and 8-week sensitivity, flagging factors above 1.0 as noise",
         )
         fee = fc["fee_restored_scenario"]
         st.warning(

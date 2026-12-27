@@ -126,6 +126,16 @@ def welch(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
     return out
 
 
+def compute_mape_pct(actual: np.ndarray, pred: np.ndarray) -> float | None:
+    """Mean absolute percentage error (%), excluding zero-actual days to avoid division by zero."""
+    actual = np.asarray(actual, dtype=float)
+    pred = np.asarray(pred, dtype=float)
+    nz = actual != 0.0
+    if not np.any(nz):
+        return None
+    return float(100.0 * np.mean(np.abs(actual[nz] - pred[nz]) / np.abs(actual[nz])))
+
+
 def label_vs_breakeven(p10: float, p90: float, be: float | None) -> str:
     if be is None:
         return "not achievable"
@@ -222,7 +232,12 @@ def analyse_day_orders(con: duckdb.DuckDBPyConnection, exp_json: dict[str, Any])
         "signup_sensitivity": sensitivity,
         "caveats": [
             "Night users are defined by behaviour after launch, so customers who became more active anyway are more likely to be classed as night users (selection on the outcome period).",
-            "Night users already ordered more in the day before launch, so the groups are not comparable at baseline.",
+            (
+                f"Pre-launch day orders differed by {overall['pre_launch_level_gap_per_week']:+.4f}/user/week "
+                f"(95% CI [{overall['pre_launch_level_gap_ci'][0]:+.4f}, {overall['pre_launch_level_gap_ci'][1]:+.4f}], "
+                f"p = {overall['pre_launch_level_gap_p_value']:.4f}): no significant difference was detected at baseline, "
+                "but self-selection still prevents a causal claim."
+            ),
             "The free_delivery offer reached both groups, so their changes also include the fee offer.",
             "City splits are exploratory.",
         ],
@@ -371,7 +386,8 @@ def analyse_forecast(con: duckdb.DuckDBPyConnection, ue: dict[str, Any], exp_jso
                     "city": city,
                     "mae": float(np.mean(np.abs(err))),
                     "rmse": float(np.sqrt(np.mean(err**2))),
-                    "mape_pct": float(100 * np.mean(np.abs(err) / y_test)),
+                    "mape_pct": compute_mape_pct(y_test, point),
+                    "mape_zero_days_excluded": int(np.sum(y_test == 0.0)),
                     "coverage_80_pct": float(100 * np.mean((y_test >= p10) & (y_test <= p90))),
                     "coverage_95_pct": float(100 * np.mean((y_test >= p025) & (y_test <= p975))),
                     "holdout_avg_actual": float(y_test.mean()),
@@ -396,22 +412,47 @@ def analyse_forecast(con: duckdb.DuckDBPyConnection, ue: dict[str, Any], exp_jso
         }
     chosen = min(pooled, key=lambda m: pooled[m]["pooled_mae"])
 
-    # ---- Fee-restored ASSUMPTION factors (mirrors Phase 4 S7: control-arm rate applied to all users) ----
-    def fee_factor(city: str, weeks: list[int]) -> dict[str, float]:
+    # ---- Fee-restored ASSUMPTION factors (applied ONLY to the free_delivery share of the forecast) ----
+    def fee_factor(city: str, weeks: list[int]) -> dict[str, Any]:
         d = daily[(daily["city"] == city) & (daily["week_num"].isin(weeks))]
         tot = float(d["night_orders"].sum())
         ctrl = float(d["night_orders_control"].sum())
+        fd = float(d["night_orders_free_delivery"].sum())
         sn = float(d["store_nights"].sum())
-        scale = float(users.loc[city, "total_users"]) / float(users.loc[city, "control_users"])
-        expected = ctrl * scale
+        total_u = float(users.loc[city, "total_users"])
+        ctrl_u = float(users.loc[city, "control_users"])
+        fd_u = total_u - ctrl_u
+        scale = total_u / ctrl_u
+        expected_fd = ctrl * (fd_u / ctrl_u)
+        fd_drop_factor = expected_fd / fd if fd > 0 else 1.0
+        expected_tot = ctrl + expected_fd
         return {
             "actual_orders": tot,
             "control_orders": ctrl,
+            "free_delivery_orders": fd,
             "user_scale": scale,
-            "expected_orders_fee_restored": expected,
-            "factor": expected / tot,
+            "fd_user_to_ctrl_ratio": fd_u / ctrl_u,
+            "expected_fd_orders_fee_restored": expected_fd,
+            "expected_orders_fee_restored": expected_tot,
+            "fd_order_factor": fd_drop_factor,
+            "fd_order_change_pct": 100.0 * (fd_drop_factor - 1.0),
+            "is_noise_above_one": bool(fd_drop_factor > 1.0),
             "actual_density": tot / sn,
-            "expected_density": expected / sn,
+            "expected_density": expected_tot / sn,
+        }
+
+    # Exact observed free_delivery order share in the forecast baseline (last observed week, repeated by seasonal naive)
+    last_week_num = int(daily["week_num"].max())
+    fd_share_by_city: dict[str, dict[str, Any]] = {}
+    for city in CITY_ORDER:
+        dw = daily[(daily["city"] == city) & (daily["week_num"] == last_week_num)].sort_values("order_date")
+        tot_arr = dw["night_orders"].to_numpy(dtype=float)
+        fd_arr = dw["night_orders_free_delivery"].to_numpy(dtype=float)
+        daily_share = np.where(tot_arr > 0, fd_arr / np.maximum(tot_arr, 1.0), 0.5)
+        fd_share_by_city[city] = {
+            "week_num": last_week_num,
+            "pooled_fd_share": float(fd_arr.sum() / tot_arr.sum()) if tot_arr.sum() > 0 else 0.5,
+            "weekday_fd_shares": daily_share,
         }
 
     fee_main = {c: fee_factor(c, [15, 16]) for c in CITY_ORDER}
@@ -482,12 +523,30 @@ def analyse_forecast(con: duckdb.DuckDBPyConnection, ue: dict[str, Any], exp_jso
             "fc_per_sn_p10": a10 / ns,
             "fc_per_sn_p90": a90 / ns,
         }
+        fd_info = fd_share_by_city[city]
+        # Per-day free_delivery order share over the 28-day forecast (control share stays multiplied by 1.0)
+        if chosen == MODEL_SNAIVE:
+            wd_shares = fd_info["weekday_fd_shares"]
+            p_fd = np.array([wd_shares[i % SEASON] for i in range(HORIZON_DAYS)], dtype=float)
+        else:
+            p_fd = np.full(HORIZON_DAYS, fd_info["pooled_fd_share"], dtype=float)
+        row["forecast_fd_share"] = fd_info["pooled_fd_share"]
+        row["forecast_ctrl_share"] = 1.0 - fd_info["pooled_fd_share"]
+
         for tag, fee in (("fee_main_w15_16", fee_main[city]), ("fee_sens_8w", fee_sens[city])):
-            f = fee["factor"]
-            row[f"{tag}_factor"] = f
-            row[f"{tag}_per_sn"] = avg_pt * f / ns
-            row[f"{tag}_per_sn_p10"] = float(np.percentile(avg_sims * f, 10)) / ns
-            row[f"{tag}_per_sn_p90"] = float(np.percentile(avg_sims * f, 90)) / ns
+            f_fd = float(fee["fd_order_factor"])
+            # Apply drop factor ONLY to the free_delivery share; control share is untouched (× 1.0)
+            day_mult = (1.0 - p_fd) + p_fd * f_fd
+            pt_fee = point * day_mult
+            sims_fee = sims * day_mult[None, :]
+            avg_fee_sims = sims_fee.mean(axis=1)
+            row[f"{tag}_fd_factor"] = f_fd
+            row[f"{tag}_fd_change_pct"] = float(fee["fd_order_change_pct"])
+            row[f"{tag}_is_noise_above_one"] = bool(fee["is_noise_above_one"])
+            row[f"{tag}_effective_total_factor"] = float(pt_fee.mean() / avg_pt) if avg_pt > 0 else 1.0
+            row[f"{tag}_per_sn"] = float(pt_fee.mean()) / ns
+            row[f"{tag}_per_sn_p10"] = float(np.percentile(avg_fee_sims, 10)) / ns
+            row[f"{tag}_per_sn_p90"] = float(np.percentile(avg_fee_sims, 90)) / ns
         for opt in ("a", "b", "c"):
             be_bl = be[(city, "blended")].get(f"breakeven_orders_opt_{opt}_num")
             be_ct = be[(city, "control")].get(f"breakeven_orders_opt_{opt}_num")
@@ -546,9 +605,12 @@ def analyse_forecast(con: duckdb.DuckDBPyConnection, ue: dict[str, Any], exp_jso
         "fee_restored_scenario": {
             "label": "ASSUMPTION — not a finding",
             "method": (
-                "Fee-restored orders = control-arm night orders x (city assigned users / city control users) in the "
-                "reference window, divided by actual orders in that window (the Phase 4 S7 logic), applied as a "
-                "multiplicative factor to every simulated forecast path."
+                "For each city and reference window, the free_delivery factor is "
+                "[control-arm orders × (free_delivery users / control users)] / free_delivery orders. "
+                "This factor is applied ONLY to the free_delivery share of each simulated forecast day "
+                "(from the last observed week's weekday-level order shares under seasonal naive); "
+                "the control share is left unchanged (× 1.0). "
+                "A factor above 1.0 is flagged as short-window noise rather than a real fee-increase demand boost."
             ),
             "main": {
                 "basis": "Weeks 15-16 (lift had faded; Phase 5 S7_w15_16)",
@@ -562,13 +624,13 @@ def analyse_forecast(con: duckdb.DuckDBPyConnection, ue: dict[str, Any], exp_jso
             },
             "caveats": [
                 "Assumes users who had free delivery behave like the control arm once the ₹25 fee returns (no backlash from losing a perk).",
-                "Assumes the reference window's control-arm rate holds through the forecast period and is the same shape in every city.",
+                "Applies the same assumption (no backlash, reference-window control rate persists) to every city while using each city's own free_delivery factor (a factor above 1.0, such as Bengaluru in Weeks 15–16, reflects 2-week sampling noise).",
                 "The 80% interval reflects forecast uncertainty only, not uncertainty in the fee factor.",
             ],
         },
         "breakeven_comparison": {
-            "baseline_uses": "Blended break-even (current 50/50 fee mix), Options A/B/C",
-            "fee_restored_uses": "Control-arm (₹25 fee) break-even, Options A/B/C",
+            "baseline_uses": "Blended break-even (current 50/50 fee mix, 8-week Weeks 9–16 margin), Options A/B/C",
+            "fee_restored_uses": "Control-arm (₹25 fee) break-even from the full 8-week control margin per order (Weeks 9–16, lower noise than a 2-week slice), Options A/B/C",
             "labels": "below = 80% interval entirely below break-even; above = entirely above; straddles = interval contains break-even",
             "source": "outputs/unit_economics_summary.json breakeven_by_city",
         },

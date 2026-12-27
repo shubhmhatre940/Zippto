@@ -29,6 +29,8 @@ DASHBOARD_URL = "https://shubhmhatre940-zippto-appstreamlit-app-bcqnyu.streamlit
 
 CFO_MD = DOCS_DIR / "cfo_memo.md"
 CFO_PDF = DOCS_DIR / "cfo_memo.pdf"
+MY_MEMO_MD = DOCS_DIR / "my_memo.md"
+MY_AI_JUDGMENT_MD = DOCS_DIR / "my_ai_judgment.md"
 REPORT_MD = DOCS_DIR / "report.md"
 REPORT_PDF = DOCS_DIR / "report.pdf"
 
@@ -753,28 +755,14 @@ def build_full_report_md(data: dict[str, Any]) -> str:
             "",
             "---",
             "",
-            "## 7. AI Judgment — Where AI Helped, Verification Actually Done & Real Errors Caught",
+        ]
+    )
+    my_ai_judgment_text = MY_AI_JUDGMENT_MD.read_text(encoding="utf-8").strip()
+    lines.extend(
+        [
+            "## 7. AI Judgment",
             "",
-            "### Where AI Helped",
-            "- Accelerated end-to-end engineering across all 7 phases: DuckDB SQL marts, 14 standalone question queries, multi-option D9 sensitivity propagation, `statsmodels` clustered/CUPED regressions, Plotly + vector SVG charts, a Streamlit Community Cloud dashboard (`app/`), and code-backed Markdown/PDF rendering.",
-            "- Enforced structural reproducibility: zero edits to `data/raw/`, dynamic reading of `data/processed/cost_sheet.json`, and full test execution without `data/raw/` present.",
-            "",
-            "### How Results Were Verified (Listing Strictly Checks Actually Performed)",
-            "- **Independent checks run directly by the analyst (project owner):**",
-            "  - Inspected `data/raw/README.md` directly to confirm there was no stated rule for deducting refunds inside margin (establishing D9 Option A headline with Options B & C sensitivities).",
-            "  - Independently checked **Q8 night repeat rate**, **Q12 night orders per assigned user**, **margin per user by experiment group**, **weekly lift**, and the **store-night fixed cost total**.",
-            "  - Reviewed every phase before commit, challenging causal framing, statistical wording, and counterfactual assumptions.",
-            "- **Automated verification checks in this repository (`pytest` suite):**",
-            "  - Raw SHA-256 immutability verification (`data/raw/` unchanged) and raw-to-processed row/money conservation within `₹0.01`.",
-            "  - Independent pandas/scipy recomputations of Q1–Q12, Phase 4 unit economics & break-even (`not achievable` guard), and Phase 5 ITT/SMD/novelty/24-hour additive identities.",
-            "  - Parametrized verification of 8 diverse dashboard filter combinations against completely independent DuckDB queries, empty-selection / 0-row-intersection checks, headless Streamlit `AppTest` smoke test, live `/_stcore/health` `200 ok` probe, and full suite runs simulating absent `data/raw/`.",
-            "  - Programmatic PDF page counting (`cfo_memo.pdf == 1` page) and visual page-by-page inspection of both rendered PDFs.",
-            "",
-            "### Real Errors Caught & Corrected",
-            "1. **`-₹19.17` vs. `-₹12.48` free-delivery policy framing error (AI framing error caught in human review):** AI initially reported `-₹19.17/assigned user` (after allocated fixed store cost) as the incremental effect of `free_delivery` (and earlier overclaimed free delivery caused `82.1%` of the loss). Because fixed store shift cost (`₹2,300/store-night`) does **not** vary with treatment assignment, per-order cost allocation mechanically shifts `-₹6.69/user` of unchanged fixed store cost onto the higher-volume treatment arm. **Fix:** Reframed all Phase 3–7 docs and dashboard views to lead with `-₹12.48/assigned user` (`95% CI: [-₹14.16, -₹10.80]`, before fixed store cost) and relegated `-₹19.17/user` strictly to an explicitly explained allocation-dependent sensitivity.",
-            "2. **Premature `<₹300` basket-floor recommendation (AI analytical error caught in human review):** AI recommended a `<₹300` basket floor based on the blended `-₹2.60/order` pre-store loss, missing that blending mixed `free_delivery` (`-₹14.27/order`) with `control` (`₹25` fee: **`+₹10.83/order` Opt A, `+₹3.74` Opt B, `+₹9.27` Opt C — positive before store cost**). **Fix:** Removed the basket-floor recommendation and added the by-arm `<₹300` breakdown.",
-            "3. **Statistical wording overstatements & assumption labeling (caught in human review):** Tightened Week 16 lift from \"is zero\" to **not distinguishable from zero** (`-0.03%`, `p = 0.9940`), conversion from \"failed\" to **no conversion effect was detected**, qualified `> 9.5%` cannibalisation exclusion as **applying to the CUPED estimate only** (vs. `> 26.9%` unadjusted), explicitly labeled `0%` demand recapture and `0%` daytime spillover as separate assumptions, added `S7_w15_16` (`[ASSUMPTION ABOUT THE FUTURE]`), and checked Mumbai's post-fee density (`36.70`) directly against its own Option A break-even (`37.14`).",
-            "4. **Code & schema defects caught by execution and automated tests:** DuckDB 2.0 `read_csv(..., nullstr=[])` `BinderException` (Phase 2), bare `pytest.exe` missing repo root on `sys.path` (Phase 3), DuckDB correlated-subquery `BinderException` (Phase 4), `csv.DictWriter` heterogeneous fieldnames `ValueError` (Phase 5), and 4 JSON key-name `KeyError`s in `app/streamlit_app.py` caught immediately by headless `AppTest` (Phase 6).",
+            my_ai_judgment_text,
             "",
         ]
     )
@@ -805,7 +793,7 @@ def build_bonus_section_md(bonus: dict[str, Any]) -> list[str]:
         "",
         "### 8.1 Do night users also order more in the day?",
         "",
-        f"- **Observational (night users chose themselves; not causal):** Night users (`{g_n['n_users']:,}`, at least one night order since launch) changed their day orders by `{g_n['day_change_per_week']:+.4f}`/user/week (W1–8 `{g_n['day_orders_pre_per_week']:.4f}` → W9–16 `{g_n['day_orders_post_per_week']:.4f}`), against `{g_o['day_change_per_week']:+.4f}` for the other `{g_o['n_users']:,}` users. Difference-in-differences: **`{obs['did_diff_per_week']:+.4f}`/user/week** (`95% CI [{obs['did_ci_low']:+.4f}, {obs['did_ci_high']:+.4f}]`, `p = {fmt_p(obs['did_p_value'])}`). No increase in night users' day orders was detected. Caveats: night users are defined by post-launch behaviour, their pre-launch level differed by `{obs['pre_launch_level_gap_per_week']:+.4f}`/week (`p = {fmt_p(obs['pre_launch_level_gap_p_value'])}`), and the fee offer reached both groups. The signup check ({sens['n_users']:,} of {sens['n_users_all']:,} customers signed up on or before 3 Aug 2026) is {'identical to the main result' if sens['identical_to_main'] else 'reported in the JSON'}.",
+        f"- **Observational (night users chose themselves; not causal):** Night users (`{g_n['n_users']:,}`, at least one night order since launch) changed their day orders by `{g_n['day_change_per_week']:+.4f}`/user/week (W1–8 `{g_n['day_orders_pre_per_week']:.4f}` → W9–16 `{g_n['day_orders_post_per_week']:.4f}`), against `{g_o['day_change_per_week']:+.4f}` for the other `{g_o['n_users']:,}` users. Difference-in-differences: **`{obs['did_diff_per_week']:+.4f}`/user/week** (`95% CI [{obs['did_ci_low']:+.4f}, {obs['did_ci_high']:+.4f}]`, `p = {fmt_p(obs['did_p_value'])}`). No increase in night users' day orders was detected. Pre-launch gap: `{obs['pre_launch_level_gap_per_week']:+.4f}`/user/week (`95% CI [{obs['pre_launch_level_gap_ci'][0]:+.4f}, {obs['pre_launch_level_gap_ci'][1]:+.4f}]`, `p = {fmt_p(obs['pre_launch_level_gap_p_value'])}`): **no significant difference detected at baseline, but self-selection (defining night users by post-launch behaviour) still prevents a causal claim.** The fee offer also reached both groups. The signup check ({sens['n_users']:,} of {sens['n_users_all']:,} customers signed up on or before 3 Aug 2026) is {'identical to the main result' if sens['identical_to_main'] else 'reported in the JSON'}.",
         f"- **Causal (experiment only; measures the ₹0 vs ₹25 fee offer, not the effect of launching night delivery):** Day orders per assigned user over W9–16 were `{cau['mean_free_delivery']:.4f}` (free_delivery) vs. `{cau['mean_control']:.4f}` (control): **`{cau['diff']:+.4f}` (`{cau['pct_lift']:+.2f}%`), `95% CI [{cau['ci_low']:+.4f}, {cau['ci_high']:+.4f}]`, `p = {fmt_p(cau['p_value'])}`** (n = {cau['n_free_delivery'] + cau['n_control']:,}, zero-order users included). CUPED on pre-launch day orders: `{cau['cuped']['diff']:+.4f}` (`95% CI [{cau['cuped']['ci_low']:+.4f}, {cau['cuped']['ci_high']:+.4f}]`, `p = {fmt_p(cau['cuped']['p_value'])}`). No day-order effect of the fee offer was detected.",
         "",
         "### 8.2 Night demand forecast, next 4 weeks by city",
@@ -816,9 +804,9 @@ def build_bonus_section_md(bonus: dict[str, Any]) -> list[str]:
         "",
         "![Night demand forecast by city](../outputs/bonus_night_forecast.svg)",
         "",
-        "28-day average orders per store-night with an 80% interval of the 28-day average (from simulated paths; daily bounds are not averaged). Labels compare the interval with break-even: below, straddles, or above. Fee-restored rows are an **ASSUMPTION**; the Weeks 15–16 basis is the main scenario and the 8-week basis a sensitivity.",
+        "28-day average orders per store-night with an 80% interval of the 28-day average (from simulated paths; daily bounds are not averaged). Labels compare the interval with break-even: below, straddles, or above. Fee-restored rows are an **ASSUMPTION**: the drop factor is applied **only to the `free_delivery` share** of each forecast day (the `control` share is left unchanged × 1.0). The Weeks 15–16 basis is the main scenario and the 8-week basis a sensitivity. Break-even values for fee-restored scenarios use the **full 8-week control margin per order** (Weeks 9–16, lower noise than a 2-week slice).",
         "",
-        "| City | Current fee mix (forecast) | vs. blended BE A / B / C | ₹25 fee, W15–16 basis (main, ASSUMPTION) | vs. ₹25 BE A / B / C | ₹25 fee, 8-week basis (sensitivity) | vs. ₹25 BE A |",
+        "| City | Current fee mix (forecast) | vs. blended BE A / B / C | ₹25 fee, W15–16 basis (main, ASSUMPTION) | vs. ₹25 BE A / B / C (8w ctrl margin) | ₹25 fee, 8-week basis (sensitivity) | vs. ₹25 BE A |",
         "| --- | ---: | --- | ---: | --- | ---: | --- |",
     ]
     for r in fc["city_forecast"]:
@@ -832,8 +820,35 @@ def build_bonus_section_md(bonus: dict[str, Any]) -> list[str]:
     out.extend(
         [
             "",
+            "#### City `free_delivery` fee-removal factors (applied only to the `free_delivery` share; `control` share unchanged × 1.0)",
+            "",
+            "| City | Forecast `free_delivery` share (W16) | W15–16 `free_delivery` factor (main) | W15–16 % change | Flag | 8-week `free_delivery` factor (sens.) | 8-week % change |",
+            "| --- | ---: | ---: | ---: | --- | ---: | ---: |",
+        ]
+    )
+    for r in fc["city_forecast"]:
+        flag = "**Noise (> 1.0)**" if r["fee_main_w15_16_is_noise_above_one"] else "—"
+        out.append(
+            f"| {r['city']} | `{100 * r['forecast_fd_share']:.1f}%` | `{r['fee_main_w15_16_fd_factor']:.4f}` | "
+            f"`{r['fee_main_w15_16_fd_change_pct']:+.2f}%` | {flag} | "
+            f"`{r['fee_sens_8w_fd_factor']:.4f}` | `{r['fee_sens_8w_fd_change_pct']:+.2f}%` |"
+        )
+    blr = next(r for r in fc["city_forecast"] if r["city"] == "Bengaluru")
+    noise_cities = [
+        f"{r['city']} (`{r['fee_main_w15_16_fd_factor']:.4f}`)"
+        for r in fc["city_forecast"]
+        if r["fee_main_w15_16_is_noise_above_one"]
+    ]
+    noise_note = (
+        f" (noting {', '.join(noise_cities)} is above `1.0` due to 2-week noise)"
+        if noise_cities
+        else ""
+    )
+    out.extend(
+        [
+            "",
             f"- **Fee-restored assumption:** {fee['method']} " + " ".join(fee["caveats"]),
-            "- **Reading:** Hyderabad and Gurugram are forecast well below every break-even, with or without the fee. Under the main fee assumption, Bengaluru clears its ₹25-fee Option A break-even, while Mumbai's interval contains it. With only 8 weeks of history, these are planning ranges, not findings.",
+            f"- **Reading:** Hyderabad and Gurugram are forecast well below every break-even, with or without the fee. Under the main fee assumption{noise_note}, {blr['city']} is `{blr['label_fee_main_opt_a']}` its 8-week ₹25-fee Option A break-even, while Mumbai's interval contains it. With only 8 weeks of history, these are planning ranges, not findings.",
             "",
         ]
     )
@@ -991,16 +1006,26 @@ def main() -> None:
     import sys
 
     report_only = "--report-only" in sys.argv[1:]
+    generated_memo = "--generated-memo" in sys.argv[1:]
     data = load_all_inputs()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-    if not report_only:
+    if generated_memo:
         cfo_md = build_cfo_memo_md(data)
         CFO_MD.write_text(cfo_md, encoding="utf-8")
         cfo_html = wrap_cfo_html(markdown_to_html_body(cfo_md, DOCS_DIR))
         cfo_pages = render_html_to_pdf(cfo_html, CFO_PDF)
-        print(f"Wrote {CFO_MD} ({CFO_MD.stat().st_size:,} bytes)")
+        print(f"Wrote generated {CFO_MD} ({CFO_MD.stat().st_size:,} bytes)")
         print(f"Wrote {CFO_PDF} ({CFO_PDF.stat().st_size:,} bytes, {cfo_pages} page(s))")
+    elif not report_only:
+        # Default: use the owner's docs/my_memo.md verbatim so running without flags never overwrites it
+        my_bytes = MY_MEMO_MD.read_bytes()
+        CFO_MD.write_bytes(my_bytes)
+        my_md = my_bytes.decode("utf-8")
+        cfo_html = wrap_cfo_html(markdown_to_html_body(my_md, DOCS_DIR))
+        cfo_pages = render_html_to_pdf(cfo_html, CFO_PDF)
+        print(f"Synced {MY_MEMO_MD} -> {CFO_MD} ({len(my_bytes):,} bytes, exact match)")
+        print(f"Exported {CFO_PDF} ({CFO_PDF.stat().st_size:,} bytes, {cfo_pages} page(s))")
 
     rep_md = build_full_report_md(data)
     REPORT_MD.write_text(rep_md, encoding="utf-8")

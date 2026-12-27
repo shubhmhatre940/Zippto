@@ -1,30 +1,25 @@
-# CFO Decision Memo — Zippto Night Owl Profitability
-
-**To:** Chief Financial Officer | **Date:** 2026-12-27 | **Scope:** Cleaned delivered orders since launch (Weeks 9–16, `2026-09-28` to `2026-11-22`, `29,343` night orders, `896` store-nights) | **Live Dashboard:** [Zippto Night Owl App](https://shubhmhatre940-zippto-appstreamlit-app-bcqnyu.streamlit.app/)
+# Zippto Night Owl: CFO memo
 
 ## Decision
-**End free night delivery immediately (restore the ₹25 night fee across all cities), do not expand night delivery, and run a 4-week operational test pausing Hyderabad and Gurugram night shifts** while closely tracking Bengaluru and Mumbai.
-- **Ending free delivery alone still loses money:** Moving all users to the ₹25 fee recovers `+₹263,484.51` over 8 weeks under the 8-week average RCT drop (`S7`), leaving all-4-city Night Owl at **`-₹368,028.92`** Opt A (`-₹722,540.01` Opt B; `-₹446,021.36` Opt C). Under the `S7_w15_16` sensitivity (`[ASSUMPTION ABOUT THE FUTURE]`, extrapolating Weeks 15–16 rates ×4), 8-week Night CM still loses **`-₹320,559.67`** Opt A (`-₹699,428.43` Opt B).
-- **The combined closure scenario (`S8`: end free delivery + close Hyderabad & Gurugram) is sensitive to assumptions, thin under Option C, and negative under Option B:** `S8` yields `+₹69,344.46` (`+₹3.90/order`) under Option A and only `+₹16,110.15` (`+₹0.91/order`) under Option C, while losing **`-₹172,629.68`** (`-₹9.71/order`) under Option B (`-100%` refund). `S8` relies on **two separate untested assumptions**: (1) `0%` demand recapture into surviving stores/hours, and (2) `0%` daytime spillover (no daytime churn or shift). Do **not** add a `<₹300` basket floor: the blended `-₹2.60/order` loss mixes both arms; under the ₹25 fee (`control`), `<₹300` orders earn **`+₹10.83/order`** before store cost Opt A (`+₹3.74` Opt B; `+₹9.27` Opt C), vs. `-₹14.27` under `free_delivery`.
+Restore the ₹25 night delivery fee now. Don't expand night delivery. For 4 weeks, pause nights in Hyderabad and Gurugram while we watch Bengaluru and Mumbai.
 
-## Three Pieces of Code-Backed Evidence
-1. **Fixed store-night overhead makes Night Owl deeply unprofitable across all refund rules:** Night loses **`-₹21.52/order`** (`-₹631,513.43` total Opt A; `-₹34.44` Opt B; `-₹24.36` Opt C) vs. Day **`+₹97.17/order`**. Pre-store margin is positive (`+₹48.71/order`), but density (`32.75` ord/store-night, falling from `35.23` W9 to `31.59` W16) trails the `47.22` blended break-even needed to cover `₹2,300/store-night`; `15 of 16` stores lose money (`16/16` under B & C). Cutting late hours (`02:00–03:59`) under flat shift cost worsens P&L by `-₹405,396.03`.
-2. **Free night delivery destroyed variable margin and its order lift faded by Week 16:** Across all `42,000` assigned users, `free_delivery` reduced night variable margin (before fixed store cost) by **`-₹12.48/assigned user`** (`95% CI: [-₹14.16, -₹10.80]`, `p = 5.50e-48`). No conversion effect was detected (`+0.35 pp`, `p = 0.3773`). Weekly order lift fell from `+36.6%` (W9) to **`-0.03%`** (`p = 0.9940`, **not distinguishable from zero**) by W16 (clustered `treat × week` `p = 5.37e-14`), while 2-week variable-margin loss doubled to `-₹4.00/user`. Even including all 24 hours (no daytime cannibalisation detected; ruling out `> 9.5%` applies to the CUPED estimate only vs. `26.9%` unadjusted), total 24-hour variable CM dropped **`-₹7.47/user`** Opt A (`p = 0.0204`; B `-₹8.77`, C `-₹7.75`).
-3. **Losses concentrate in Hyderabad & Gurugram, while Mumbai sits on the knife-edge post-fee:** Hyderabad (`-₹52.14/ord`, `22.59` ord/SN) and Gurugram (`-₹50.65/ord`, `23.39` ord/SN) generate `-₹529,276.12` of the `-₹631,513.43` night loss and stay far below break-even post-fee (`21.47` / `21.10` vs. `36.35` / `37.66` Opt A). Post-fee on 8-week averages, **Bengaluru clears break-even (`42.64` vs. `37.20` Opt A, `+₹75,430.20`)**, whereas **Mumbai's expected post-fee density (`36.70`) falls just below its own Option A break-even (`37.14`, `-₹6,085.75` Opt A; `-₹30,530.25` Opt C)** — though on Weeks 15–16 run-rate assumptions Mumbai reaches `38.44` vs. `36.91` (`+₹21,300.69`).
+Zippto should restore the ₹25 night delivery fee, not expand night delivery, and pause nights in Hyderabad and Gurugram for 4 weeks as a test.
 
-| City (Post-Fee `S7` 8-Week Avg) | Exp. Ord/SN | Own Break-Even (A / C / B) | Projected 8w CM (Opt A) | Projected 8w CM (Opt C) | Projected 8w CM (Opt B) | W15–16 Run-Rate Ord/SN [Assump.] |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Bengaluru** | 42.64 | 37.20 / 39.10 / 47.79 | +₹75,430 | +₹46,640 | -₹55,433 | 43.34 (+₹77,958 Opt A) |
-| **Mumbai** | 36.70 | 37.14 / 39.01 / 47.51 | -₹6,086 | -₹30,530 | -₹117,197 | 38.44 (+₹21,301 Opt A) |
-| **Hyderabad** | 21.47 | 36.35 / 37.64 / 43.09 | -₹210,871 | -₹221,347 | -₹258,490 | 21.35 (-₹210,654 Opt A) |
-| **Gurugram** | 21.10 | 37.66 / 39.62 / 48.58 | -₹226,502 | -₹240,784 | -₹291,421 | 21.48 (-₹209,164 Opt A) |
+## Evidence
+1. Nights lose money. Each night order loses ₹21.52, about ₹6.32 lakh in 8 weeks. Orders cover delivery and packing, but there are too few to pay for keeping stores open: about 33 per store a night, against 47 needed.
+2. Free delivery doesn't pay. It brought more orders but cost ₹12.48 of margin per user, before store cost. The extra orders faded, and by week 16 we could not detect any.
+3. The loss is concentrated. Hyderabad and Gurugram account for ₹5.29 lakh of it.
+4. Nights lose money because there are too few orders to pay for keeping stores open. Each store gets about 33 orders a night but needs about 47 to break even, so each night order loses ₹21.52.
 
-## Key Risks
-- **Refund accounting & thin margins:** Finance must confirm whether unrecoverable perishable refunds match Option A, C, or B; under Option B, **all 4 cities lose money even post-fee** (Bengaluru `-₹55,433`, Mumbai `-₹117,197`).
-- **Two separate untested assumptions + post-hoc city selection:** `S8` assumes `0%` demand recapture and `0%` daytime spillover independently; Hyderabad and Gurugram were selected after observing city results.
-- **Baseline imbalance & post-removal churn:** Randomisation checks found `pre_active` (`SMD=+0.0306`, `p=0.0017`), `tenure` (`SMD=-0.0255`, `p=0.0088`), and omnibus `p=0.0013` (CUPED leaves night CM at `-₹12.50/user`, but unobserved bias cannot be excluded); removing `₹0` delivery from prior recipients could also trigger short-term churn not measured by static arms.
+## What this will not fix
+Restoring the fee alone still loses about ₹3.68 lakh over 8 weeks. Adding the two-city closure gives a small profit of about ₹69,000, but only ₹16,000 or a ₹1.73 lakh loss under other refund rules. Mumbai may fall just short of break-even.
 
-## Next Test & Objective Stop / Continue Rule (4-Week Operational Pilot)
-**Design:** Restore the `₹25` night delivery fee across all 4 cities immediately and pause night shifts in Hyderabad & Gurugram for 4 weeks, tracking paused cities in a **non-randomised comparison against Bengaluru and Mumbai** (not a direct causal measure). In parallel, have Finance confirm true refund cost accounting (Option A, B, or C).
-- **Stop the HYD/GGN pause** if daytime orders in Hyderabad or Gurugram fall **`> 3%`** relative to Bengaluru/Mumbai over 2 consecutive weeks (signals daytime churn spillover; **`3%` is an operational judgment, not a statistical power calculation**).
-- **Continue Bengaluru & Mumbai night shifts after Week 4 ONLY IF** realised density clears each city's own break-even under Finance's confirmed refund rule (`>= 37.2` ord/SN in Bengaluru and `>= 37.1` in Mumbai under Option A; `>= 39.1` / `39.0` under Option C; `>= 47.8` / `47.5` under Option B). **Close Mumbai (or exit Night Owl)** if realised post-fee contribution margin stays negative at Week 4.
+## Risks
+- We don't know how refunds affect margin. Finance must confirm.
+- Customers in closed cities may order less in the daytime too.
+- I picked the two cities after seeing their results.
+- The test groups differed slightly before launch.
+- The biggest doubt is what happens when nights close in two cities. The closure estimate assumes their night orders are simply lost and daytime orders don't change. Neither has been tested.
+
+## Next test
+Run the 4-week pause. Reverse it if daytime orders in the paused cities fall more than 3% against Bengaluru and Mumbai for 2 weeks in a row. Keep nights in Bengaluru and Mumbai only if each clears its own break-even (about 37 orders per store a night under our main refund rule).

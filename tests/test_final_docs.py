@@ -17,6 +17,8 @@ from src.render_final_docs import (
     CFO_MD,
     CFO_PDF,
     DASHBOARD_URL,
+    MY_AI_JUDGMENT_MD,
+    MY_MEMO_MD,
     REPORT_MD,
     REPORT_PDF,
     count_pdf_pages,
@@ -94,27 +96,18 @@ def test_lt300_by_arm_and_mumbai_post_fee_density_reconcile_with_processed() -> 
 def test_required_links_caveats_and_ai_judgment_disclosures() -> None:
     readme = README_MD.read_text(encoding="utf-8")
     cfo = CFO_MD.read_text(encoding="utf-8")
+    my_memo = MY_MEMO_MD.read_text(encoding="utf-8")
+    my_ai = MY_AI_JUDGMENT_MD.read_text(encoding="utf-8").strip()
     rep = REPORT_MD.read_text(encoding="utf-8")
 
-    # Dashboard link in README, report, and memo
+    # Dashboard link in README and report
     assert DASHBOARD_URL in readme
     assert DASHBOARD_URL in rep
-    assert DASHBOARD_URL in cfo
 
-    # CFO memo required elements
-    cfo_l = cfo.lower()
-    assert "ending free delivery alone still loses money" in cfo_l
-    assert "sensitive to assumptions" in cfo_l
-    assert "thin under option c" in cfo_l
-    assert "negative under option b" in cfo_l
-    assert "two separate untested assumptions" in cfo_l
-    assert "0%` demand recapture" in cfo and "0%` daytime spillover" in cfo
-    assert "non-randomised comparison against bengaluru and mumbai" in cfo_l
-    assert "operational judgment, not a statistical power calculation" in cfo_l
-    assert "do **not** add a `<₹300` basket floor" in cfo_l
-    assert "36.70" in cfo and "37.14" in cfo  # Mumbai post-fee density vs own break-even
+    # CFO memo matches the owner's my_memo.md verbatim
+    assert cfo == my_memo
 
-    # Full report required sections, SQL coverage, and honest AI Judgment
+    # Full report required sections, SQL coverage, and owner's AI Judgment verbatim (no "human review" claims)
     rep_l = rep.lower()
     for heading in (
         "## 1. Executive Summary",
@@ -132,13 +125,8 @@ def test_required_links_caveats_and_ai_judgment_disclosures() -> None:
         assert f"#### Q{q_num}." in rep
         assert f"sql/questions/q{q_num:02d}_" in rep
 
-    # Verify AI judgment includes -₹19.17 error, <₹300 catch, and strictly the user's 5 personal checks
-    assert "-₹19.17" in rep and "-₹12.48" in rep
-    assert "q8 night repeat rate" in rep_l
-    assert "q12 night orders per assigned user" in rep_l
-    assert "margin per user by experiment group" in rep_l
-    assert "weekly lift" in rep_l
-    assert "store-night fixed cost total" in rep_l
+    assert my_ai in rep
+    assert "human review" not in rep_l
     assert "not distinguishable from zero" in rep_l
     assert "no conversion effect was detected" in rep_l
     assert "applies to the cuped-adjusted estimate only" in rep_l

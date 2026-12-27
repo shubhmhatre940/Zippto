@@ -27,6 +27,7 @@ from src.analyze_bonus import (
     MODEL_ETS,
     MODEL_SNAIVE,
     SEASON,
+    compute_mape_pct,
     snaive_fit_simulate,
 )
 from src.render_final_docs import CFO_PDF, REPORT_MD, REPORT_PDF, count_pdf_pages
@@ -143,6 +144,25 @@ def test_daily_night_series_conserves_store_nights_and_holdout_is_clean() -> Non
         np.testing.assert_allclose(pt_check, expected_ho, atol=1e-9)
 
 
+def test_mape_guarded_against_zero_order_days() -> None:
+    """Zero-actual holdout days must never produce nan/inf MAPE."""
+    # Partial zeros: ignores zero-actual entries and computes exact MAPE over non-zero days
+    actual = np.array([0.0, 100.0, 0.0, 50.0])
+    pred = np.array([10.0, 110.0, 5.0, 40.0])
+    got = compute_mape_pct(actual, pred)
+    # Non-zero days: |100-110|/100 = 10%, |50-40|/50 = 20% -> mean = 15%
+    assert got == pytest.approx(15.0, abs=1e-9)
+
+    # All zeros: returns None rather than nan/inf
+    assert compute_mape_pct(np.zeros(5), np.ones(5)) is None
+
+    # End-to-end seasonal naive simulation with zero-order days stays finite and non-negative
+    y_train = np.array([10.0, 0.0, 12.0, 8.0, 0.0, 20.0, 15.0] * 6)
+    pt, sims, _ = snaive_fit_simulate(y_train, HOLDOUT_DAYS, np.random.default_rng(7))
+    assert np.isfinite(pt).all() and (pt >= 0).all()
+    assert np.isfinite(sims).all() and (sims >= 0).all()
+
+
 def test_forecast_horizon_intervals_fee_factors_and_breakeven_reconcile() -> None:
     """Verify 28d x 4 cities, valid intervals, simulated-path 28d-avg intervals, fee factors, and break-even."""
     bonus = _load_bonus()
@@ -187,7 +207,24 @@ def test_forecast_horizon_intervals_fee_factors_and_breakeven_reconcile() -> Non
         path_avg_width = float(r["fc_avg_daily_orders_p90"] - r["fc_avg_daily_orders_p10"])
         assert path_avg_width < naive_avg_width
 
-        # Expected densities from fee factors reconcile with Phase 7 unit_economics_summary.json
+        # Fee-removal factor applies ONLY to the free_delivery share (control share stays x 1.0)
+        p_fd = r["forecast_fd_share"]
+        p_ct = r["forecast_ctrl_share"]
+        assert p_fd + p_ct == pytest.approx(1.0, abs=1e-9)
+        for tag in ("fee_main_w15_16", "fee_sens_8w"):
+            expected_eff = p_ct * 1.0 + p_fd * r[f"{tag}_fd_factor"]
+            assert r[f"{tag}_effective_total_factor"] == pytest.approx(expected_eff, abs=1e-9)
+            assert r[f"{tag}_per_sn"] == pytest.approx(r["fc_per_sn"] * expected_eff, abs=1e-6)
+
+        # Bengaluru W15-16 factor > 1.0 must be explicitly flagged as noise
+        if city == "Bengaluru":
+            assert r["fee_main_w15_16_fd_factor"] > 1.0
+            assert r["fee_main_w15_16_is_noise_above_one"] is True
+        else:
+            assert r["fee_main_w15_16_fd_factor"] < 1.0
+            assert r["fee_main_w15_16_is_noise_above_one"] is False
+
+        # Reference-window expected densities still reconcile with Phase 7 unit_economics_summary.json
         assert fee["main"]["factors"][city]["expected_density"] == pytest.approx(pf_map[city]["expected_density_w15_16"], abs=0.01)
         assert fee["sensitivity"]["factors"][city]["expected_density"] == pytest.approx(pf_map[city]["expected_density_s7_8w"], abs=0.01)
 
@@ -210,8 +247,17 @@ def test_report_bonus_section_dashboard_six_tabs_and_personal_docs_preserved() -
         "ASSUMPTION",
         "W15–16 basis (main",
         "8-week basis (sensitivity)",
+        "no significant difference detected at baseline",
+        "self-selection",
+        "only to the `free_delivery` share",
+        "8-week control margin",
+        "Noise (> 1.0)",
     ):
         assert phrase in rep, f"Missing required Phase 8 phrase in docs/report.md: {phrase}"
+
+    assert "same shape in every city" not in rep
+    assert "same shape in every city" not in (OUT_DIR / "bonus_summary.json").read_text(encoding="utf-8")
+    assert "already ordered more in the day before launch" not in (OUT_DIR / "bonus_summary.json").read_text(encoding="utf-8")
 
     assert REPORT_PDF.exists() and REPORT_PDF.read_bytes().startswith(b"%PDF-")
     assert count_pdf_pages(CFO_PDF) == 1
