@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="520" viewBox="0 0 1240 520" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1240" height="520" fill="#ffffff"/>
+<text x="620" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Zippto Night Owl — Per-Order Unit Economics Waterfall: Night vs Day (Since Launch, Headline Option A)</text>
+<text x="620" y="48" text-anchor="middle" font-size="11.5" fill="#475569">Margin Before Store Cost: Night +₹48.71 vs Day +₹97.17  |  Sensitivities: Night Opt B ₹-34.44, Opt C ₹-24.36; Day Opt B +₹86.76, Opt C +₹94.88</text>
+<text x="325.0" y="76" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b">Night (00:00–03:59 IST, n=29,343) — CM: ₹-21.52/order</text>
+<line x1="55" y1="394.8" x2="595" y2="394.8" stroke="#334155" stroke-width="1.2"/>
+<text x="49" y="398.3" text-anchor="end" font-size="9.5" fill="#64748b">₹0</text>
+<line x1="55" y1="348.3" x2="595" y2="348.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="351.8" text-anchor="end" font-size="9.5" fill="#64748b">₹100</text>
+<line x1="55" y1="301.8" x2="595" y2="301.8" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="305.3" text-anchor="end" font-size="9.5" fill="#64748b">₹200</text>
+<line x1="55" y1="255.4" x2="595" y2="255.4" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="258.9" text-anchor="end" font-size="9.5" fill="#64748b">₹300</text>
+<line x1="55" y1="208.9" x2="595" y2="208.9" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="212.4" text-anchor="end" font-size="9.5" fill="#64748b">₹400</text>
+<line x1="55" y1="162.4" x2="595" y2="162.4" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="165.9" text-anchor="end" font-size="9.5" fill="#64748b">₹500</text>
+<line x1="55" y1="115.9" x2="595" y2="115.9" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="49" y="119.4" text-anchor="end" font-size="9.5" fill="#64748b">₹600</text>
+<rect x="64.7" y="174.0" width="34.6" height="220.8" rx="2" fill="#334155"/>
+<text x="82.0" y="169.0" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹475</text>
+<text x="82.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">GMV</text>
+<rect x="118.7" y="174.0" width="34.6" height="5.0" rx="2" fill="#dc2626"/>
+<line x1="99.3" y1="174.0" x2="118.7" y2="174.0" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="136.0" y="168.0" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹10.8</text>
+<text x="136.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Disc</text>
+<rect x="172.7" y="179.0" width="34.6" height="168.3" rx="2" fill="#f97316"/>
+<line x1="153.3" y1="179.0" x2="172.7" y2="179.0" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="190.0" y="174.0" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹362</text>
+<text x="190.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-COGS</text>
+<rect x="226.7" y="347.3" width="34.6" height="47.5" rx="2" fill="#2563eb"/>
+<line x1="207.3" y1="347.3" x2="226.7" y2="347.3" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="244.0" y="342.3" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹102.1</text>
+<text x="244.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">22% GM</text>
+<rect x="280.7" y="341.9" width="34.6" height="5.4" rx="2" fill="#16a34a"/>
+<line x1="261.3" y1="347.3" x2="280.7" y2="347.3" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="298.0" y="336.9" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">+₹11.6</text>
+<text x="298.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">+Fee</text>
+<rect x="334.7" y="341.9" width="34.6" height="52.9" rx="2" fill="#1d4ed8"/>
+<line x1="315.3" y1="341.9" x2="334.7" y2="341.9" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="352.0" y="336.9" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹113.7</text>
+<text x="352.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">Net Rev</text>
+<rect x="388.7" y="341.9" width="34.6" height="27.0" rx="2" fill="#dc2626"/>
+<line x1="369.3" y1="341.9" x2="388.7" y2="341.9" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="406.0" y="336.9" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹58.0</text>
+<text x="406.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Rider</text>
+<rect x="442.7" y="368.9" width="34.6" height="3.3" rx="2" fill="#dc2626"/>
+<line x1="423.3" y1="368.9" x2="442.7" y2="368.9" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="460.0" y="383.1" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹7.0</text>
+<text x="460.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Pack</text>
+<rect x="496.7" y="372.1" width="34.6" height="32.6" rx="2" fill="#dc2626"/>
+<line x1="477.3" y1="372.1" x2="496.7" y2="372.1" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="514.0" y="417.8" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹70.2</text>
+<text x="514.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Store</text>
+<rect x="550.7" y="394.8" width="34.6" height="10.0" rx="2" fill="#dc2626"/>
+<line x1="531.3" y1="404.8" x2="550.7" y2="404.8" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="568.0" y="417.8" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹-21.52</text>
+<text x="568.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">CM (A)</text>
+<text x="925.0" y="76" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b">Day (06:00–23:59 IST, n=144,383) — CM: ₹+97.17/order</text>
+<line x1="655" y1="394.8" x2="1195" y2="394.8" stroke="#334155" stroke-width="1.2"/>
+<text x="649" y="398.3" text-anchor="end" font-size="9.5" fill="#64748b">₹0</text>
+<line x1="655" y1="348.3" x2="1195" y2="348.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="351.8" text-anchor="end" font-size="9.5" fill="#64748b">₹100</text>
+<line x1="655" y1="301.8" x2="1195" y2="301.8" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="305.3" text-anchor="end" font-size="9.5" fill="#64748b">₹200</text>
+<line x1="655" y1="255.4" x2="1195" y2="255.4" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="258.9" text-anchor="end" font-size="9.5" fill="#64748b">₹300</text>
+<line x1="655" y1="208.9" x2="1195" y2="208.9" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="212.4" text-anchor="end" font-size="9.5" fill="#64748b">₹400</text>
+<line x1="655" y1="162.4" x2="1195" y2="162.4" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="165.9" text-anchor="end" font-size="9.5" fill="#64748b">₹500</text>
+<line x1="655" y1="115.9" x2="1195" y2="115.9" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="649" y="119.4" text-anchor="end" font-size="9.5" fill="#64748b">₹600</text>
+<rect x="664.7" y="127.4" width="34.6" height="267.4" rx="2" fill="#334155"/>
+<text x="682.0" y="122.4" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹575</text>
+<text x="682.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">GMV</text>
+<rect x="718.7" y="127.4" width="34.6" height="5.5" rx="2" fill="#dc2626"/>
+<line x1="699.3" y1="127.4" x2="718.7" y2="127.4" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="736.0" y="121.4" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹11.7</text>
+<text x="736.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Disc</text>
+<rect x="772.7" y="132.8" width="34.6" height="204.3" rx="2" fill="#f97316"/>
+<line x1="753.3" y1="132.8" x2="772.7" y2="132.8" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="790.0" y="127.8" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹440</text>
+<text x="790.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-COGS</text>
+<rect x="826.7" y="337.2" width="34.6" height="57.6" rx="2" fill="#2563eb"/>
+<line x1="807.3" y1="337.2" x2="826.7" y2="337.2" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="844.0" y="332.2" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹124.0</text>
+<text x="844.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">22% GM</text>
+<rect x="880.7" y="330.2" width="34.6" height="7.0" rx="2" fill="#16a34a"/>
+<line x1="861.3" y1="337.2" x2="880.7" y2="337.2" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="898.0" y="325.2" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">+₹15.0</text>
+<text x="898.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">+Fee</text>
+<rect x="934.7" y="330.2" width="34.6" height="64.6" rx="2" fill="#1d4ed8"/>
+<line x1="915.3" y1="330.2" x2="934.7" y2="330.2" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="952.0" y="325.2" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹139.0</text>
+<text x="952.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">Net Rev</text>
+<rect x="988.7" y="330.2" width="34.6" height="16.2" rx="2" fill="#dc2626"/>
+<line x1="969.3" y1="330.2" x2="988.7" y2="330.2" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="1006.0" y="325.2" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹34.8</text>
+<text x="1006.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Rider</text>
+<rect x="1042.7" y="346.4" width="34.6" height="3.3" rx="2" fill="#dc2626"/>
+<line x1="1023.3" y1="346.4" x2="1042.7" y2="346.4" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="1060.0" y="360.6" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">-₹7.0</text>
+<text x="1060.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Pack</text>
+<rect x="1096.7" y="349.6" width="34.6" height="2.0" rx="2" fill="#94a3b8"/>
+<line x1="1077.3" y1="349.6" x2="1096.7" y2="349.6" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="1114.0" y="344.6" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹0</text>
+<text x="1114.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">-Store</text>
+<rect x="1150.7" y="349.6" width="34.6" height="45.2" rx="2" fill="#15803d"/>
+<line x1="1131.3" y1="349.6" x2="1150.7" y2="349.6" stroke="#94a3b8" stroke-dasharray="2,2" stroke-width="0.9"/>
+<text x="1168.0" y="344.6" text-anchor="middle" font-size="9" font-weight="600" fill="#0f172a">₹+97.17</text>
+<text x="1168.0" y="443.0" text-anchor="middle" font-size="9.5" fill="#334155">CM (A)</text>
+<text x="620" y="495" text-anchor="middle" font-size="10.5" fill="#475569">Slate = GMV  |  Orange = 78% COGS  |  Blue = 22% Gross Margin &amp; Net Revenue  |  Green = Delivery Fee / Positive CM  |  Red = Discount, Variable/Fixed Costs &amp; Negative CM</text>
+</svg>
