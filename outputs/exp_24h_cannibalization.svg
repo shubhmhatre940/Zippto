@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="390" viewBox="0 0 1040 390" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1040" height="390" fill="#ffffff"/>
+<text x="520" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">24-Hour Cannibalisation Check: ITT Treatment Effects with 95% CIs (n = 42,000)</text>
+<text x="325.0" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">Orders / Assigned User (free_delivery − control)</text>
+<line x1="162.5" y1="72" x2="162.5" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="162.5" y="346" text-anchor="middle" font-size="10" fill="#475569">-0.05</text>
+<line x1="225.0" y1="72" x2="225.0" y2="330" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="225.0" y="346" text-anchor="middle" font-size="10" fill="#475569">+0.00</text>
+<line x1="287.5" y1="72" x2="287.5" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="287.5" y="346" text-anchor="middle" font-size="10" fill="#475569">+0.05</text>
+<line x1="350.0" y1="72" x2="350.0" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="350.0" y="346" text-anchor="middle" font-size="10" fill="#475569">+0.10</text>
+<line x1="412.5" y1="72" x2="412.5" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="412.5" y="346" text-anchor="middle" font-size="10" fill="#475569">+0.15</text>
+<line x1="475.0" y1="72" x2="475.0" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="475.0" y="346" text-anchor="middle" font-size="10" fill="#475569">+0.20</text>
+<text x="142" y="92.1" text-anchor="end" font-size="10.5" font-weight="700" fill="#1e293b">Night (00–04)</text>
+<line x1="308.7" y1="88.1" x2="382.7" y2="88.1" stroke="#1d4ed8" stroke-width="2"/>
+<circle cx="345.7" cy="88.1" r="4.2" fill="#1d4ed8"/>
+<text x="388.7" y="91.6" font-size="9.5" fill="#334155">+0.0966</text>
+<text x="142" y="124.4" text-anchor="end" font-size="10.5" font-weight="400" fill="#1e293b">Day 04–08</text>
+<line x1="218.6" y1="120.4" x2="234.3" y2="120.4" stroke="#475569" stroke-width="2"/>
+<circle cx="226.5" cy="120.4" r="4.2" fill="#475569"/>
+<text x="240.3" y="123.9" font-size="9.5" fill="#334155">+0.0012</text>
+<text x="142" y="156.6" text-anchor="end" font-size="10.5" font-weight="400" fill="#1e293b">Day 08–12</text>
+<line x1="213.5" y1="152.6" x2="256.7" y2="152.6" stroke="#475569" stroke-width="2"/>
+<circle cx="235.1" cy="152.6" r="4.2" fill="#475569"/>
+<text x="262.7" y="156.1" font-size="9.5" fill="#334155">+0.0081</text>
+<text x="142" y="188.9" text-anchor="end" font-size="10.5" font-weight="400" fill="#1e293b">Day 12–16</text>
+<line x1="208.0" y1="184.9" x2="255.5" y2="184.9" stroke="#475569" stroke-width="2"/>
+<circle cx="231.8" cy="184.9" r="4.2" fill="#475569"/>
+<text x="261.5" y="188.4" font-size="9.5" fill="#334155">+0.0054</text>
+<text x="142" y="221.1" text-anchor="end" font-size="10.5" font-weight="400" fill="#1e293b">Day 16–20</text>
+<line x1="200.7" y1="217.1" x2="261.4" y2="217.1" stroke="#475569" stroke-width="2"/>
+<circle cx="231.1" cy="217.1" r="4.2" fill="#475569"/>
+<text x="267.4" y="220.6" font-size="9.5" fill="#334155">+0.0049</text>
+<text x="142" y="253.4" text-anchor="end" font-size="10.5" font-weight="400" fill="#1e293b">Day 20–24</text>
+<line x1="213.2" y1="249.4" x2="269.6" y2="249.4" stroke="#475569" stroke-width="2"/>
+<circle cx="241.4" cy="249.4" r="4.2" fill="#475569"/>
+<text x="275.6" y="252.9" font-size="9.5" fill="#334155">+0.0131</text>
+<text x="142" y="285.6" text-anchor="end" font-size="10.5" font-weight="700" fill="#1e293b">Day TOTAL</text>
+<line x1="192.5" y1="281.6" x2="339.0" y2="281.6" stroke="#475569" stroke-width="2"/>
+<circle cx="265.8" cy="281.6" r="4.2" fill="#475569"/>
+<text x="345.0" y="285.1" font-size="9.5" fill="#334155">+0.0326</text>
+<text x="142" y="317.9" text-anchor="end" font-size="10.5" font-weight="700" fill="#1e293b">Total 24-Hour</text>
+<line x1="304.4" y1="313.9" x2="468.6" y2="313.9" stroke="#0f766e" stroke-width="2"/>
+<circle cx="386.5" cy="313.9" r="4.2" fill="#0f766e"/>
+<text x="474.6" y="317.4" font-size="9.5" fill="#334155">+0.1292</text>
+<text x="840.0" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">Variable CM / Assigned User (₹, before store cost)</text>
+<line x1="719.4" y1="72" x2="719.4" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="719.4" y="346" text-anchor="middle" font-size="10" fill="#475569">₹-20</text>
+<line x1="788.3" y1="72" x2="788.3" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="788.3" y="346" text-anchor="middle" font-size="10" fill="#475569">₹-10</text>
+<line x1="857.2" y1="72" x2="857.2" y2="330" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="857.2" y="346" text-anchor="middle" font-size="10" fill="#475569">₹+0</text>
+<line x1="926.1" y1="72" x2="926.1" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="926.1" y="346" text-anchor="middle" font-size="10" fill="#475569">₹+10</text>
+<line x1="995.0" y1="72" x2="995.0" y2="330" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="995.0" y="346" text-anchor="middle" font-size="10" fill="#475569">₹+20</text>
+<text x="677" y="101.8" text-anchor="end" font-size="10.5" font-weight="600" fill="#1e293b">Night CM (A)</text>
+<line x1="759.7" y1="97.8" x2="782.8" y2="97.8" stroke="#dc2626" stroke-width="2.2"/>
+<circle cx="771.3" cy="97.8" r="4.5" fill="#dc2626"/>
+<text x="788.8" y="101.3" font-size="9.5" fill="#334155">-12.48</text>
+<text x="677" y="153.4" text-anchor="end" font-size="10.5" font-weight="600" fill="#1e293b">Day CM (A)</text>
+<line x1="849.9" y1="149.4" x2="933.6" y2="149.4" stroke="#475569" stroke-width="2.2"/>
+<circle cx="891.8" cy="149.4" r="4.5" fill="#475569"/>
+<text x="939.6" y="152.9" font-size="9.5" fill="#334155">+5.01</text>
+<text x="677" y="205.0" text-anchor="end" font-size="10.5" font-weight="600" fill="#1e293b">Total 24h CM (A)</text>
+<line x1="762.3" y1="201.0" x2="849.2" y2="201.0" stroke="#dc2626" stroke-width="2.2"/>
+<circle cx="805.8" cy="201.0" r="4.5" fill="#dc2626"/>
+<text x="855.2" y="204.5" font-size="9.5" fill="#334155">-7.47</text>
+<text x="677" y="256.6" text-anchor="end" font-size="10.5" font-weight="600" fill="#1e293b">Total 24h CM (B)</text>
+<line x1="753.8" y1="252.6" x2="839.8" y2="252.6" stroke="#dc2626" stroke-width="2.2"/>
+<circle cx="796.8" cy="252.6" r="4.5" fill="#dc2626"/>
+<text x="845.8" y="256.1" font-size="9.5" fill="#334155">-8.77</text>
+<text x="677" y="308.2" text-anchor="end" font-size="10.5" font-weight="600" fill="#1e293b">Total 24h CM (C)</text>
+<line x1="761.2" y1="304.2" x2="846.4" y2="304.2" stroke="#dc2626" stroke-width="2.2"/>
+<circle cx="803.8" cy="304.2" r="4.5" fill="#dc2626"/>
+<text x="852.4" y="307.7" font-size="9.5" fill="#334155">-7.75</text>
+<text x="520" y="376" text-anchor="middle" font-size="10.5" fill="#475569">Unadjusted ITT across all 42,000 assigned users; horizontal bars = 95% Welch CIs. Fixed store cost excluded (unchanged across arms).</text>
+</svg>

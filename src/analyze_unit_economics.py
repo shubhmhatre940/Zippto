@@ -478,14 +478,70 @@ def compute_scenarios(con: duckdb.DuckDBPyConnection, cost_sheet: dict[str, Any]
 
     add_scenario(
         "S7",
-        "End free_delivery experiment (₹25 night fee for all users, all 4 cities)",
+        "End free_delivery experiment (₹25 night fee for all users, all 4 cities — 8-week average)",
         "Pricing Lever",
-        "Causal (RCT counterfactual)",
-        "Uses Phase 3 randomized control arm rates per assigned user by city applied to 100% of assigned users (incorporates observed -12.93% volume drop on free_delivery arm; fixed store cost unchanged).",
+        "Causal (RCT counterfactual — 8-week avg)",
+        "Uses 8-week (Weeks 9-16) randomized control arm rates per assigned user by city applied to 100% of assigned users (uses 8-week average -12.93% volume drop on free_delivery arm; fixed store cost unchanged). Note: Phase 5 shows the lift faded by Week 16 (not distinguishable from zero); see S7_w15_16.",
         s7_orders,
         s7_va,
         s7_vb,
         s7_vc,
+        base["store_cost"],
+    )
+
+    # S7_w15_16: Sensitivity using Weeks 15-16 control rates scaled x4 to an 8-week future run rate
+    # Explicitly labeled as an ASSUMPTION ABOUT THE FUTURE (steady-state extrapolation of Weeks 15-16)
+    exp_city_w1516 = q_rows(
+        con,
+        """
+        WITH assigned AS (
+            SELECT c.city, e.experiment_group, COUNT(*) AS users
+            FROM read_parquet('data/processed/experiment_assignment.parquet') e
+            JOIN read_parquet('data/processed/customers.parquet') c ON e.customer_id = c.customer_id
+            GROUP BY c.city, e.experiment_group
+        ),
+        ord AS (
+            SELECT
+                city,
+                experiment_group,
+                COUNT(*) AS orders,
+                SUM(cm_before_store_a) AS var_a,
+                SUM(cm_before_store_b) AS var_b,
+                SUM(cm_before_store_c) AS var_c
+            FROM ue_base
+            WHERE is_night AND week_num IN (15, 16)
+            GROUP BY city, experiment_group
+        )
+        SELECT a.city, a.experiment_group, a.users, o.orders, o.var_a, o.var_b, o.var_c
+        FROM assigned a
+        JOIN ord o ON a.city = o.city AND a.experiment_group = o.experiment_group
+        """,
+    )
+    w1516_lookup = {(r["city"], r["experiment_group"]): r for r in exp_city_w1516}
+    s7w_orders = s7w_va = s7w_vb = s7w_vc = 0.0
+    w1516_base_ord = sum(r["orders"] for r in exp_city_w1516) * 4.0
+    w1516_base_va = sum(r["var_a"] for r in exp_city_w1516) * 4.0
+    for c in city_map:
+        ct = w1516_lookup[(c, "control")]
+        fd = w1516_lookup[(c, "free_delivery")]
+        scale = (ct["users"] + fd["users"]) / ct["users"]
+        s7w_orders += ct["orders"] * scale * 4.0
+        s7w_va += ct["var_a"] * scale * 4.0
+        s7w_vb += ct["var_b"] * scale * 4.0
+        s7w_vc += ct["var_c"] * scale * 4.0
+
+    w1516_incr_a = s7w_va - w1516_base_va
+    w1516_ord_drop = s7w_orders - w1516_base_ord
+    add_scenario(
+        "S7_w15_16",
+        "S7 sensitivity (Weeks 15-16 x4 run rate): End free_delivery [ASSUMPTION ABOUT THE FUTURE]",
+        "Pricing Lever (Sensitivity)",
+        "ASSUMPTION about the future (Weeks 15-16 run rate)",
+        f"[ASSUMPTION ABOUT THE FUTURE — NOT OBSERVED FUTURE PERFORMANCE] Extrapolates Weeks 15-16 control-arm rates x4 to an 8-week future horizon (where observed lift had faded to +3.67%, p=0.229, implying {w1516_ord_drop:+.1f} orders / {w1516_incr_a:+,.2f} INR Opt A vs the W15-16 8-week status-quo run rate of {w1516_base_ord:,.0f} orders; delta column is shown vs S0 actual 8-week baseline).",
+        s7w_orders,
+        s7w_va,
+        s7w_vb,
+        s7w_vc,
         base["store_cost"],
     )
 
